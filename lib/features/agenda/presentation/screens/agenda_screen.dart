@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../../app/router/app_routes.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/widgets/main_scaffold.dart';
 import '../../../auth/presentation/viewmodels/auth_viewmodel.dart';
 import '../../../bookings/presentation/viewmodels/booking_viewmodel.dart';
+import '../../../social/presentation/widgets/rate_work_sheet.dart';
 
 class AgendaScreen extends ConsumerStatefulWidget {
   const AgendaScreen({super.key});
@@ -56,10 +58,10 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> with SingleTickerPr
         title: const Text('Mi Agenda'),
         bottom: TabBar(
           controller: _tab,
-          indicatorColor: context.colors.primary,
-          labelColor: context.colors.primary,
-          unselectedLabelColor: context.textHint,
-          labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+          indicatorColor: context.accentGreen,
+          labelColor: context.accentGreen,
+          unselectedLabelColor: context.textSecondary,
+          labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
           tabs: [
             Tab(text: 'Solicitudes${solicitudes.isNotEmpty ? ' (${solicitudes.length})' : ''}'),
             const Tab(text: 'Agenda'),
@@ -104,21 +106,44 @@ class _SolicitudesTab extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(b.serviceName, style: context.textTheme.titleSmall),
-              const SizedBox(height: AppSpacing.xs),
-              Text('Con ${b.clientName}', style: context.textTheme.bodySmall),
-              const SizedBox(height: AppSpacing.sm),
-              Text('${DateFormat('EEEE d MMM', 'es').format(b.scheduledDateTime)} · ${b.scheduledTime}',
-                  style: TextStyle(color: context.textHint, fontSize: 12)),
+              Text(b.serviceName, style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              InkWell(
+                onTap: () => context.push(AppRoutes.publicProfilePath(b.clientId)),
+                child: Text(
+                  'Cliente: ${b.clientName} (Ver perfil / YoFan →)',
+                  style: TextStyle(color: context.accentGreen, fontSize: 12.5, fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm + 2),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: context.accentGreenBg,
+                  borderRadius: AppRadius.smR,
+                  border: Border.all(color: context.accentGreen.withValues(alpha: 0.4)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.event_available_rounded, size: 15, color: context.accentGreen),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${DateFormat('EEE d MMM yyyy', 'es').format(b.scheduledDateTime)} · ${b.scheduledTime}',
+                      style: TextStyle(color: context.textPrimary, fontSize: 12.5, fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: AppSpacing.md),
               Row(children: [
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => ref.read(bookingViewModelProvider.notifier).cancelBooking(b.id, 'Rechazada por el YOER'),
                     style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(40),
-                      foregroundColor: AppTheme.alertRedLight,
-                      side: const BorderSide(color: AppTheme.alertRedLight),
+                      minimumSize: const Size.fromHeight(42),
+                      foregroundColor: context.colors.error,
+                      side: BorderSide(color: context.colors.error),
                     ),
                     child: const Text('Rechazar'),
                   ),
@@ -127,7 +152,7 @@ class _SolicitudesTab extends ConsumerWidget {
                 Expanded(
                   child: FilledButton(
                     onPressed: () => ref.read(bookingViewModelProvider.notifier).confirmBooking(b.id),
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(40)),
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(42)),
                     child: const Text('Confirmar'),
                   ),
                 ),
@@ -164,19 +189,32 @@ class _AgendaTab extends ConsumerWidget {
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: Row(children: [
                 Container(
-                  width: 56, height: 56,
-                  decoration: BoxDecoration(color: context.cardInner, borderRadius: AppRadius.mdR),
+                  width: 64, height: 60,
+                  decoration: BoxDecoration(
+                    color: context.accentGreenBg,
+                    borderRadius: AppRadius.mdR,
+                    border: Border.all(color: context.accentGreen.withValues(alpha: 0.45)),
+                  ),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Text(DateFormat('d MMM', 'es').format(b.scheduledDateTime),
-                        style: TextStyle(color: context.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
-                    Text(b.scheduledTime, style: TextStyle(color: context.textHint, fontSize: 10)),
+                    Text(
+                      DateFormat('d MMM', 'es').format(b.scheduledDateTime),
+                      style: TextStyle(color: context.accentGreen, fontSize: 12, fontWeight: FontWeight.w900),
+                    ),
+                    Text(
+                      b.scheduledTime,
+                      style: TextStyle(color: context.textPrimary, fontSize: 12, fontWeight: FontWeight.w800),
+                    ),
                   ]),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(b.serviceName, style: context.textTheme.titleSmall,
-                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(
+                      b.serviceName,
+                      style: context.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     Text('Con ${b.clientName}', style: context.textTheme.bodySmall),
                     const SizedBox(height: AppSpacing.sm),
                     BookingStatusChip(status: b.status.name),
@@ -184,9 +222,9 @@ class _AgendaTab extends ConsumerWidget {
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 if (b.status == BookingStatus.confirmada)
-                  _smallAction(context, ref, 'Iniciar', () => ref.read(bookingViewModelProvider.notifier).startBooking(b.id)),
+                  _smallAction(context, 'Iniciar', () => ref.read(bookingViewModelProvider.notifier).startBooking(b.id)),
                 if (b.status == BookingStatus.enProgreso)
-                  _smallAction(context, ref, 'Completar', () => ref.read(bookingViewModelProvider.notifier).completeBooking(b.id)),
+                  _smallAction(context, 'Completar', () => ref.read(bookingViewModelProvider.notifier).completeBooking(b.id)),
               ]),
             ),
           ),
@@ -195,14 +233,14 @@ class _AgendaTab extends ConsumerWidget {
     );
   }
 
-  Widget _smallAction(BuildContext context, WidgetRef ref, String label, VoidCallback onTap) {
+  Widget _smallAction(BuildContext context, String label, VoidCallback onTap) {
     return FilledButton(
       onPressed: onTap,
       style: FilledButton.styleFrom(
         minimumSize: Size.zero,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
       ),
       child: Text(label),
     );
@@ -223,13 +261,19 @@ class _HistorialTab extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.xl),
       children: [
         if (completed.isNotEmpty) ...[
-          Text('COMPLETADAS', style: TextStyle(color: context.textHint, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+          Text(
+            'TRABAJOS COMPLETADOS',
+            style: TextStyle(color: context.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w900, letterSpacing: 1),
+          ),
           const SizedBox(height: AppSpacing.sm),
-          ...completed.map((b) => _historyTile(context, b)),
+          ...completed.map((b) => _historyTile(context, b, allowRateClient: true)),
           const SizedBox(height: AppSpacing.xl),
         ],
         if (cancelled.isNotEmpty) ...[
-          Text('CANCELADAS / RECHAZADAS', style: TextStyle(color: context.textHint, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+          Text(
+            'CANCELADAS / RECHAZADAS',
+            style: TextStyle(color: context.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w900, letterSpacing: 1),
+          ),
           const SizedBox(height: AppSpacing.sm),
           ...cancelled.map((b) => _historyTile(context, b)),
         ],
@@ -237,21 +281,50 @@ class _HistorialTab extends StatelessWidget {
     );
   }
 
-  Widget _historyTile(BuildContext context, BookingEntity b) {
+  Widget _historyTile(BuildContext context, BookingEntity b, {bool allowRateClient = false}) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm + 2),
       child: Card(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(b.serviceName, style: context.textTheme.titleSmall),
-                Text('Con ${b.clientName}', style: context.textTheme.bodySmall),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(b.serviceName, style: context.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                    GestureDetector(
+                      onTap: () => context.push(AppRoutes.publicProfilePath(b.clientId)),
+                      child: Text(
+                        'Cliente: ${b.clientName} · ${DateFormat('dd/MM/yyyy').format(b.scheduledDateTime)}',
+                        style: context.textTheme.bodySmall,
+                      ),
+                    ),
+                  ]),
+                ),
+                BookingStatusChip(status: b.status.name),
               ]),
-            ),
-            BookingStatusChip(status: b.status.name),
-          ]),
+              if (allowRateClient) ...[
+                const SizedBox(height: AppSpacing.sm + 2),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: () => RateWorkSheet.show(
+                      context,
+                      reviewedUserId: b.clientId,
+                      reviewedUserName: b.clientName,
+                      workTitle: b.serviceName,
+                      serviceId: b.serviceId,
+                      bookingId: b.id,
+                    ),
+                    icon: const Icon(Icons.star_rounded, color: Color(0xFFFFB300), size: 17),
+                    label: const Text('Calificar al Cliente'),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -267,7 +340,7 @@ class _EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(icon, color: context.textHint, size: 48),
+        Icon(icon, color: context.accentGreen, size: 48),
         const SizedBox(height: AppSpacing.md),
         Text(text, style: context.textTheme.bodyMedium),
       ]),

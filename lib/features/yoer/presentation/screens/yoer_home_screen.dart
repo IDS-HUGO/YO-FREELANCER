@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/widgets/main_scaffold.dart';
@@ -34,13 +35,13 @@ class _YoerHomeScreenState extends ConsumerState<YoerHomeScreen> {
   Widget build(BuildContext context) {
     final user         = ref.watch(currentUserProvider);
     final bookingState = ref.watch(bookingViewModelProvider);
-    final urgentCount  = ref.watch(radarViewModelProvider).urgentTasks.length;
+    final radarState   = ref.watch(radarViewModelProvider);
+    final urgentCount  = radarState.urgentTasks.length;
 
     return Scaffold(
       backgroundColor: context.bg,
       body: CustomScrollView(
         slivers: [
-          // ── Header colapsable ────────────────────────────────────────────
           SliverAppBar(
             pinned: true,
             centerTitle: false,
@@ -48,10 +49,19 @@ class _YoerHomeScreenState extends ConsumerState<YoerHomeScreen> {
             expandedHeight: 132,
             title: Text(user?.firstName ?? 'YOER', style: context.textTheme.titleMedium),
             actions: [
+              _iconBtn(
+                Icons.account_balance_wallet_outlined,
+                () => context.push(AppRoutes.yoerWallet),
+                color: context.accentGreen,
+              ),
+              const SizedBox(width: AppSpacing.xs),
               if (user != null) NotificationBell(userId: user.id),
-              const SizedBox(width: AppSpacing.sm),
-              _iconBtn(Icons.report_gmailerrorred_outlined,
-                  () => context.push(AppRoutes.sanctions), color: context.colors.error),
+              const SizedBox(width: AppSpacing.xs),
+              _iconBtn(
+                Icons.report_gmailerrorred_outlined,
+                () => context.push(AppRoutes.sanctions),
+                color: context.colors.error,
+              ),
               const SizedBox(width: AppSpacing.lg),
             ],
             flexibleSpace: FlexibleSpaceBar(
@@ -63,10 +73,13 @@ class _YoerHomeScreenState extends ConsumerState<YoerHomeScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    UserAvatar(
-                      imageUrl: user?.profileImageUrl,
-                      initials: user?.initials ?? '?',
-                      size: 52,
+                    GestureDetector(
+                      onTap: () => context.go(AppRoutes.yoerProfile),
+                      child: UserAvatar(
+                        imageUrl: user?.profileImageUrl,
+                        initials: user?.initials ?? '?',
+                        size: 54,
+                      ),
                     ),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
@@ -77,12 +90,21 @@ class _YoerHomeScreenState extends ConsumerState<YoerHomeScreen> {
                           Text(user?.firstName ?? 'YOER', style: context.textTheme.titleLarge),
                           Row(children: [
                             Container(
-                              width: 7, height: 7,
-                              decoration: BoxDecoration(color: _statusColor(user?.status), shape: BoxShape.circle),
+                              width: 8, height: 8,
+                              decoration: BoxDecoration(
+                                color: _statusColor(context, user?.status),
+                                shape: BoxShape.circle,
+                              ),
                             ),
-                            const SizedBox(width: AppSpacing.xs + 1),
-                            Text(user?.status.displayName ?? 'Disponible',
-                                style: context.textTheme.bodySmall?.copyWith(color: _statusColor(user?.status))),
+                            const SizedBox(width: 6),
+                            Text(
+                              user?.status.displayName ?? 'Disponible',
+                              style: TextStyle(
+                                color: _statusColor(context, user?.status),
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                           ]),
                         ],
                       ),
@@ -100,11 +122,17 @@ class _YoerHomeScreenState extends ConsumerState<YoerHomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: AppSpacing.md),
-                  Text(dailyYoerPhrase(),
-                      style: context.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic)),
+                  Text(
+                    dailyYoerPhrase(),
+                    style: context.textTheme.bodySmall?.copyWith(
+                      color: context.textSecondary,
+                      fontStyle: FontStyle.italic,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.xxl),
 
-                  // ── Card disponibilidad ────────────────────────────────
+                  // ── Card disponibilidad de alto contraste solar ────────
                   Card(
                     child: InkWell(
                       borderRadius: AppRadius.xlR,
@@ -115,24 +143,44 @@ class _YoerHomeScreenState extends ConsumerState<YoerHomeScreen> {
                         ),
                         child: Row(children: [
                           Container(
-                            width: 10, height: 10,
-                            decoration: BoxDecoration(color: _statusColor(user?.status), shape: BoxShape.circle),
+                            width: 11, height: 11,
+                            decoration: BoxDecoration(
+                              color: _statusColor(context, user?.status),
+                              shape: BoxShape.circle,
+                            ),
                           ),
                           const SizedBox(width: AppSpacing.md),
-                          Text(user?.status.displayName ?? 'Disponible',
-                              style: context.textTheme.titleSmall?.copyWith(color: _statusColor(user?.status))),
+                          Text(
+                            user?.status.displayName ?? 'Disponible',
+                            style: TextStyle(
+                              color: _statusColor(context, user?.status),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                           const Spacer(),
-                          Text('CAMBIAR',
-                              style: context.textTheme.labelMedium?.copyWith(
-                                color: context.textPrimary, fontWeight: FontWeight.w700,
-                              )),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: context.accentGreenBg,
+                              borderRadius: AppRadius.pillR,
+                            ),
+                            child: Text(
+                              'CAMBIAR',
+                              style: TextStyle(
+                                color: context.accentGreen,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
                         ]),
                       ),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xxl),
 
-                  // ── Bono semanal (calculado con tareas completadas reales) ──
+                  // ── Bono semanal ──────────────────────────────────────
                   Builder(builder: (context) {
                     const weeklyTarget = 10;
                     final now = DateTime.now();
@@ -148,19 +196,28 @@ class _YoerHomeScreenState extends ConsumerState<YoerHomeScreen> {
                         padding: const EdgeInsets.all(AppSpacing.xl),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(children: [
-                            Expanded(child: Text('Bono Sorpresa Semanal', style: context.textTheme.titleSmall)),
+                            Expanded(
+                              child: Text(
+                                'Bono Sorpresa Semanal',
+                                style: context.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                              ),
+                            ),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.sm + 2, vertical: AppSpacing.xs,
+                                horizontal: AppSpacing.sm + 4, vertical: AppSpacing.xs,
                               ),
                               decoration: BoxDecoration(
-                                color: AppTheme.brandGreen.withValues(alpha: 0.15),
+                                color: context.accentGreenBg,
                                 borderRadius: AppRadius.pillR,
                               ),
-                              child: Text('$completedThisWeek / $weeklyTarget TAREAS',
-                                  style: const TextStyle(
-                                    color: AppTheme.brandGreen, fontSize: 10, fontWeight: FontWeight.w800,
-                                  )),
+                              child: Text(
+                                '$completedThisWeek / $weeklyTarget TAREAS',
+                                style: TextStyle(
+                                  color: context.accentGreen,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
                             ),
                           ]),
                           const SizedBox(height: AppSpacing.lg),
@@ -168,8 +225,8 @@ class _YoerHomeScreenState extends ConsumerState<YoerHomeScreen> {
                             borderRadius: AppRadius.smR,
                             child: LinearProgressIndicator(
                               value: progress,
-                              minHeight: 8,
-                              backgroundColor: context.colors.surfaceContainerHighest,
+                              minHeight: 9,
+                              backgroundColor: context.cardInner,
                               valueColor: const AlwaysStoppedAnimation(AppTheme.brandGreen),
                             ),
                           ),
@@ -178,7 +235,7 @@ class _YoerHomeScreenState extends ConsumerState<YoerHomeScreen> {
                             remaining == 0
                                 ? '¡Bono desbloqueado esta semana!'
                                 : '¡Te faltan $remaining tareas para desbloquear el bono!',
-                            style: context.textTheme.bodySmall,
+                            style: context.textTheme.bodySmall?.copyWith(color: context.textPrimary),
                           ),
                         ]),
                       ),
@@ -186,27 +243,27 @@ class _YoerHomeScreenState extends ConsumerState<YoerHomeScreen> {
                   }),
                   const SizedBox(height: AppSpacing.xxxl),
 
-                  // ── Oportunidades ───────────────────────────────────────
+                  // ── Oportunidades Radar Municipal ─────────────────────
                   SectionCard(
-                    title: 'Oportunidades en tiempo real',
-                    action: 'Abrir Radar',
-                    onAction: () => context.push(AppRoutes.yoerRadar),
-                    child: _urgentCard(urgentCount),
+                    title: 'Radar Municipal (${radarState.radiusKm.toInt()} km)',
+                    action: 'Abrir Radar GPS →',
+                    onAction: () => context.go(AppRoutes.yoerRadar),
+                    child: _urgentCard(urgentCount, radarState.radiusKm.toInt()),
                   ),
                   const SizedBox(height: AppSpacing.xxxl),
 
-                  // ── Próxima jornada ──────────────────────────────────────
+                  // ── Próxima jornada ───────────────────────────────────
                   SectionCard(
                     title: 'Próxima jornada',
-                    action: 'Mi agenda',
-                    onAction: () => context.push(AppRoutes.yoerAgenda),
+                    action: 'Mi agenda →',
+                    onAction: () => context.go(AppRoutes.yoerAgenda),
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 300),
                       child: bookingState.isLoading
                           ? const Padding(
                               key: ValueKey('loading'),
                               padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
-                              child: Center(child: CircularProgressIndicator(color: AppTheme.brandGreen)),
+                              child: Center(child: CircularProgressIndicator()),
                             )
                           : bookingState.upcomingBookings.isEmpty
                               ? _emptyBookings(key: const ValueKey('empty'))
@@ -221,15 +278,18 @@ class _YoerHomeScreenState extends ConsumerState<YoerHomeScreen> {
                   ),
                   const SizedBox(height: AppSpacing.xxxl),
 
-                  // ── Métricas rápidas ─────────────────────────────────────
+                  // ── Métricas rápidas ──────────────────────────────────
                   SectionCard(
                     title: 'Tu rendimiento',
+                    action: 'Mi Vitrina →',
+                    onAction: () => context.push(AppRoutes.yoerVitrina),
                     child: Row(children: [
                       _metricCard('Completados', '${user?.completedJobs ?? 0}', Icons.check_circle_outline_rounded),
                       const SizedBox(width: AppSpacing.md),
                       _metricCard('Rating', '${user?.rating.toStringAsFixed(1) ?? '0.0'} ⭐', Icons.star_outline_rounded),
                       const SizedBox(width: AppSpacing.md),
-                      _metricCard('Bono', '\$${user?.weeklyBonus.toStringAsFixed(0) ?? '0'}', Icons.card_giftcard_rounded),
+                      _metricCard('Billetera', 'YOER Cash', Icons.account_balance_wallet_outlined,
+                          onTap: () => context.push(AppRoutes.yoerWallet)),
                     ]),
                   ),
                   const SizedBox(height: AppSpacing.xxxl + AppSpacing.sm),
@@ -242,14 +302,14 @@ class _YoerHomeScreenState extends ConsumerState<YoerHomeScreen> {
     );
   }
 
-  Color _statusColor(UserStatus? status) {
+  Color _statusColor(BuildContext context, UserStatus? status) {
     switch (status) {
-      case UserStatus.ocupado:      return AppTheme.warningOrange;
-      case UserStatus.noDisponible: return context.textHint;
+      case UserStatus.ocupado:      return context.accentOrange;
+      case UserStatus.noDisponible: return context.textSecondary;
       case UserStatus.warned:       return context.colors.error;
       case UserStatus.disponible:
       case null:
-        return AppTheme.brandGreen;
+        return context.accentGreen;
     }
   }
 
@@ -261,14 +321,17 @@ class _YoerHomeScreenState extends ConsumerState<YoerHomeScreen> {
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.xl),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('¿Cuál es tu disponibilidad?', style: context.textTheme.titleSmall),
+            Text('¿Cuál es tu disponibilidad?', style: context.textTheme.titleMedium),
             const SizedBox(height: AppSpacing.lg),
             ...[UserStatus.disponible, UserStatus.ocupado, UserStatus.noDisponible].map((s) {
               return ListTile(
-                leading: Container(width: 10, height: 10,
-                    decoration: BoxDecoration(color: _statusColor(s), shape: BoxShape.circle)),
-                title: Text(s.displayName),
-                trailing: user.status == s ? const Icon(Icons.check_rounded, color: AppTheme.brandGreen) : null,
+                leading: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(color: _statusColor(context, s), shape: BoxShape.circle),
+                ),
+                title: Text(s.displayName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                trailing: user.status == s ? Icon(Icons.check_rounded, color: context.accentGreen) : null,
                 onTap: () async {
                   Navigator.pop(context);
                   final ok = await ref.read(authViewModelProvider.notifier).updateProfile(user.copyWith(status: s));
@@ -290,37 +353,44 @@ class _YoerHomeScreenState extends ConsumerState<YoerHomeScreen> {
       onPressed: onTap,
       icon: Icon(icon, size: 20),
       style: IconButton.styleFrom(
-        foregroundColor: color ?? context.textSecondary,
-        side: BorderSide(color: color != null ? color.withValues(alpha: 0.5) : context.border),
+        foregroundColor: color ?? context.textPrimary,
+        side: BorderSide(color: color != null ? color.withValues(alpha: 0.45) : context.border),
       ),
     );
   }
 
-  Widget _urgentCard(int urgentCount) {
+  Widget _urgentCard(int urgentCount, int radiusKm) {
     return Card(
       child: InkWell(
         borderRadius: AppRadius.xlR,
-        onTap: () => context.push(AppRoutes.yoerRadar),
+        onTap: () => context.go(AppRoutes.yoerRadar),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Row(children: [
             Container(
-              width: 46, height: 46,
+              width: 48, height: 48,
               decoration: BoxDecoration(
-                color: context.cardInner,
+                color: context.accentGreenBg,
                 borderRadius: AppRadius.mdR,
               ),
-              child: const Icon(Icons.flash_on_rounded, color: AppTheme.brandGreen, size: 22),
+              child: Icon(Icons.radar_rounded, color: context.accentGreen, size: 24),
             ),
             const SizedBox(width: AppSpacing.md + 2),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('TAREAS URGENTES', style: context.textTheme.titleSmall),
-              Text(
-                urgentCount == 0 ? 'Sin tareas urgentes por ahora' : '$urgentCount tareas cerca de ti',
-                style: context.textTheme.bodySmall,
-              ),
-            ])),
-            Icon(Icons.arrow_forward_ios_rounded, size: 14, color: context.textHint),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(
+                  'RADAR DE TAREAS EN TU MUNICIPIO',
+                  style: context.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                Text(
+                  urgentCount == 0
+                      ? 'Explora tareas abiertas a $radiusKm km a la redonda'
+                      : '$urgentCount tareas urgentes en tu radio de $radiusKm km',
+                  style: context.textTheme.bodySmall,
+                ),
+              ]),
+            ),
+            Icon(Icons.arrow_forward_ios_rounded, size: 14, color: context.accentGreen),
           ]),
         ),
       ),
@@ -332,11 +402,13 @@ class _YoerHomeScreenState extends ConsumerState<YoerHomeScreen> {
       key: key,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xxl),
-        child: Column(children: [
-          Icon(Icons.calendar_today_outlined, color: context.textHint, size: 40),
-          const SizedBox(height: AppSpacing.md),
-          Text('Sin trabajos programados', style: context.textTheme.bodyMedium),
-        ]),
+        child: Center(
+          child: Column(children: [
+            Icon(Icons.calendar_today_outlined, color: context.textHint, size: 40),
+            const SizedBox(height: AppSpacing.md),
+            Text('Sin trabajos programados', style: context.textTheme.bodyMedium),
+          ]),
+        ),
       ),
     );
   }
@@ -352,25 +424,51 @@ class _YoerHomeScreenState extends ConsumerState<YoerHomeScreen> {
             padding: const EdgeInsets.all(AppSpacing.md + 2),
             child: Row(children: [
               Container(
-                width: 52, height: 52,
-                decoration: BoxDecoration(color: context.cardInner, borderRadius: AppRadius.mdR),
+                width: 62, height: 56,
+                decoration: BoxDecoration(
+                  color: context.accentGreenBg,
+                  borderRadius: AppRadius.mdR,
+                  border: Border.all(color: context.accentGreen.withValues(alpha: 0.4)),
+                ),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(b.scheduledTime,
-                      style: context.textTheme.labelMedium?.copyWith(
-                        color: context.textPrimary, fontWeight: FontWeight.w700,
-                      )),
-                  Text('AM', style: context.textTheme.labelSmall?.copyWith(fontSize: 9)),
+                  Text(
+                    DateFormat('d MMM', 'es').format(b.scheduledDateTime),
+                    style: TextStyle(
+                      color: context.accentGreen,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  Text(
+                    b.scheduledTime,
+                    style: TextStyle(
+                      color: context.textPrimary,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ]),
               ),
               const SizedBox(width: AppSpacing.md + 2),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(b.serviceName, style: context.textTheme.titleSmall,
-                    maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  b.serviceName,
+                  style: context.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 Text('Con ${b.clientName}', style: context.textTheme.bodySmall),
               ])),
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text('\$${b.totalPrice.toStringAsFixed(0)}',
-                    style: const TextStyle(color: AppTheme.brandGreen, fontSize: 15, fontWeight: FontWeight.w800)),
+                Text(
+                  '\$${b.totalPrice.toStringAsFixed(0)}',
+                  style: TextStyle(
+                    color: context.accentGreen,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 2),
                 BookingStatusChip(status: b.status.name),
               ]),
             ]),
@@ -380,18 +478,22 @@ class _YoerHomeScreenState extends ConsumerState<YoerHomeScreen> {
     );
   }
 
-  Widget _metricCard(String label, String value, IconData icon) {
+  Widget _metricCard(String label, String value, IconData icon, {VoidCallback? onTap}) {
     return Expanded(
       child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md + 2),
-          child: Column(children: [
-            Icon(icon, color: AppTheme.brandGreen, size: 20),
-            const SizedBox(height: AppSpacing.sm),
-            Text(value, style: context.textTheme.titleSmall),
-            const SizedBox(height: 2),
-            Text(label, style: context.textTheme.labelSmall, textAlign: TextAlign.center),
-          ]),
+        child: InkWell(
+          borderRadius: AppRadius.xlR,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md + 2),
+            child: Column(children: [
+              Icon(icon, color: context.accentGreen, size: 22),
+              const SizedBox(height: AppSpacing.sm),
+              Text(value, style: context.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 2),
+              Text(label, style: context.textTheme.labelSmall, textAlign: TextAlign.center),
+            ]),
+          ),
         ),
       ),
     );

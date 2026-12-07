@@ -10,12 +10,14 @@ abstract class AppRoutes {
   static const yoerProfile    = '/yoer/profile';
   static const yoerAgenda     = '/yoer/agenda';
   static const yoerRadar      = '/yoer/radar';
+  static const yoerSocial     = '/yoer/social';
 
   // CLIENT
   static const clientHome     = '/client/home';
   static const clientBookings = '/client/bookings';
   static const clientProfile  = '/client/profile';
   static const clientPayments = '/client/payments';
+  static const clientSocial   = '/client/social';
   static const paymentMethods = '/payment-methods';
 
   // Shared
@@ -33,6 +35,9 @@ abstract class AppRoutes {
   static const clientTasks    = '/client/tasks';
   static const volunteering   = '/volunteering';
   static const artistMode     = '/artist-mode';
+  static const publicProfile  = '/profile/:userId';
+
+  static String publicProfilePath(String userId) => '/profile/$userId';
 
   // Legal & Términos
   static const legalTerms     = '/legal-terms';

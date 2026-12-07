@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/router/app_routes.dart';
 import '../../../../shared/theme/app_theme.dart';
+import '../../../legal/domain/privacy_notices.dart';
+import '../../../legal/presentation/widgets/privacy_consent_sheet.dart';
 import 'kyc_id_capture_screen.dart';
 
 /// Primer paso del flujo de verificación facial (Tarea 2, ver docs/KYC.md).
-/// Aplica tanto a YOER como a Cliente: nadie entra a la app sin completar
-/// este flujo (o quedar en estado `rejected`/`error` con opción de reintentar).
 class KycConsentScreen extends StatefulWidget {
   const KycConsentScreen({super.key});
 
@@ -25,24 +27,52 @@ class _KycConsentScreenState extends State<KycConsentScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.verified_user_rounded, size: 56, color: context.colors.primary),
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: context.accentGreenBg,
+                  borderRadius: AppRadius.xlR,
+                ),
+                child: Icon(Icons.verified_user_rounded, size: 36, color: context.accentGreen),
+              ),
               const SizedBox(height: AppSpacing.xl),
-              Text('Verifica tu identidad', style: context.textTheme.headlineSmall),
-              const SizedBox(height: AppSpacing.lg),
+              Text('Verifica tu identidad (KYC)', style: context.textTheme.headlineSmall),
+              const SizedBox(height: AppSpacing.md),
               Expanded(
                 child: SingleChildScrollView(
-                  child: Text(
-                    'Antes de continuar necesitamos verificar tu identidad para '
-                    'proteger a la comunidad de YO FREE-LANCER. Te pediremos:\n\n'
-                    '1. Una foto de tu identificación oficial (INE o pasaporte).\n'
-                    '2. Una selfie tuya en este momento.\n\n'
-                    'Estas imágenes se procesan de forma automática para comparar '
-                    'tu rostro con el de tu identificación y no se almacenan: se '
-                    'procesan en memoria y se descartan de inmediato. Solo '
-                    'conservamos el resultado (verificado / no verificado) '
-                    'asociado a tu cuenta.\n\n'
-                    'Puedes solicitar más información escribiendo a soporte.',
-                    style: context.textTheme.bodyMedium,
+                  child: Container(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    decoration: BoxDecoration(
+                      color: context.surface,
+                      borderRadius: AppRadius.lgR,
+                      border: Border.all(color: context.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Antes de continuar necesitamos verificar tu identidad para '
+                          'proteger a Clientes y YOERs en la comunidad de YO FREE-LANCER. Te pediremos:\n\n'
+                          '1. Una foto de tu identificación oficial (INE o pasaporte).\n'
+                          '2. Una selfie tuya en tiempo real.\n\n'
+                          'GARANTÍA LFPDPPP DE CERO ALMACENAMIENTO:\n'
+                          'Estas imágenes se procesan automáticamente en memoria RAM efímera para comparar '
+                          'tu rostro con tu identificación y SE ELIMINAN DE INMEDIATO. Jamás se guardan en disco '
+                          'ni en bases de datos; únicamente conservamos el estado verificado/no verificado.',
+                          style: context.textTheme.bodyMedium?.copyWith(
+                            color: context.textPrimary,
+                            height: 1.5,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        TextButton.icon(
+                          onPressed: () => context.push(AppRoutes.legalTerms),
+                          icon: const Icon(Icons.privacy_tip_outlined, size: 16),
+                          label: const Text('Consultar Aviso de Privacidad Integral'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -52,9 +82,13 @@ class _KycConsentScreenState extends State<KycConsentScreen> {
                 onChanged: (v) => setState(() => _accepted = v ?? false),
                 controlAffinity: ListTileControlAffinity.leading,
                 contentPadding: EdgeInsets.zero,
-                title: const Text(
-                  'Acepto el tratamiento de mis datos biométricos para fines '
-                  'de verificación de identidad.',
+                activeColor: context.accentGreen,
+                title: Text(
+                  'He leído el Aviso de Privacidad Biométrico y autorizo la comparación facial efímera sin retención de imágenes.',
+                  style: context.textTheme.bodySmall?.copyWith(
+                    color: context.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -62,13 +96,17 @@ class _KycConsentScreenState extends State<KycConsentScreen> {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: _accepted
-                      ? () => Navigator.of(context).push(
+                      ? () async {
+                          await PrivacyConsentHelper.recordAcceptance(PrivacyScope.biometricKyc);
+                          if (!context.mounted) return;
+                          Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => const KycIdCaptureScreen(),
                             ),
-                          )
+                          );
+                        }
                       : null,
-                  child: const Text('Continuar'),
+                  child: const Text('Aceptar y Verificar Identidad'),
                 ),
               ),
             ],

@@ -6,6 +6,8 @@ import '../../features/auth/presentation/viewmodels/auth_viewmodel.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
+import '../../features/auth/presentation/screens/kyc_consent_screen.dart';
+import '../../features/auth/presentation/screens/edit_profile_screen.dart';
 import '../../features/auth/domain/entities/user_entity.dart';
 import '../../features/yoer/presentation/screens/yoer_home_screen.dart';
 import '../../features/yoer/presentation/screens/yoer_vitrina_screen.dart';
@@ -13,30 +15,29 @@ import '../../features/yoer/presentation/screens/yoer_profile_screen.dart';
 import '../../features/agenda/presentation/screens/agenda_screen.dart';
 import '../../features/tasks/presentation/screens/radar_screen.dart';
 import '../../features/tasks/presentation/screens/client_tasks_screen.dart';
-import '../../features/wallet/presentation/screens/wallet_screen.dart';
+import '../../features/client/presentation/screens/client_home_screen.dart';
+import '../../features/client/presentation/screens/client_bookings_screen.dart';
+import '../../features/client/presentation/screens/client_profile_screen.dart';
 import '../../features/services/presentation/screens/service_detail_screen.dart';
 import '../../features/services/presentation/screens/create_service_screen.dart';
 import '../../features/bookings/presentation/screens/booking_detail_screen.dart';
 import '../../features/payments/presentation/screens/payment_screen.dart';
 import '../../features/payments/presentation/screens/payment_methods_screen.dart';
-import '../../features/client/presentation/screens/client_home_screen.dart';
-import '../../features/client/presentation/screens/client_bookings_screen.dart';
-import '../../features/client/presentation/screens/client_profile_screen.dart';
-import '../../features/auth/presentation/screens/edit_profile_screen.dart';
-import '../../features/auth/presentation/screens/kyc_consent_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
+import '../../features/wallet/presentation/screens/wallet_screen.dart';
 import '../../features/sanctions/presentation/screens/sanctions_screen.dart';
 import '../../features/badges/presentation/screens/badges_screen.dart';
 import '../../features/ranking/presentation/screens/ranking_screen.dart';
 import '../../features/volunteering/presentation/screens/volunteering_screen.dart';
 import '../../features/artist/presentation/screens/artist_mode_screen.dart';
 import '../../features/legal/presentation/screens/legal_terms_screen.dart';
+import '../../features/social/presentation/screens/social_feed_screen.dart';
+import '../../features/social/presentation/screens/public_profile_screen.dart';
 import '../../shared/theme/app_theme.dart';
 import '../../shared/widgets/main_scaffold.dart';
 import 'app_routes.dart';
 
-// ── Notifier que escucha cambios de auth y refresca el router ─────────────────
 class _RouterNotifier extends ChangeNotifier {
   final Ref _ref;
   late final ProviderSubscription<AuthState> _sub;
@@ -59,15 +60,8 @@ final _routerNotifierProvider = ChangeNotifierProvider<_RouterNotifier>(
   (ref) => _RouterNotifier(ref),
 );
 
-// ── Singleton del GoRouter ────────────────────────────────────────────────────
-// Se crea UNA sola vez. ref.read (no watch) para no invalidar este provider
-// cuando cambia el notifier. El refreshListenable se encarga de re-evaluar
-// el redirect sin recrear el router.
 final appRouterProvider = Provider<GoRouter>((ref) {
-  // Mantener vivo el provider mientras la app viva
   ref.keepAlive();
-
-  // Leer sin observar — el GoRouter NO se recrea cuando cambia auth
   final notifier = ref.read(_routerNotifierProvider);
 
   return GoRouter(
@@ -80,61 +74,52 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final user            = authState.user;
       final loc             = state.matchedLocation;
 
-      // Rutas públicas
       const publicRoutes = [
         AppRoutes.welcome,
         AppRoutes.login,
         AppRoutes.register,
         AppRoutes.splash,
+        AppRoutes.legalTerms,
       ];
 
-      // ── Cargando: mantener en splash si ya está ahí
       if (isLoading && loc == AppRoutes.splash) {
         return null;
       }
 
-      // ── No autenticado ────────────────────────────────────────────────────
       if (!isAuthenticated) {
-        // Si ya está en una ruta pública → no redirigir
         if (publicRoutes.contains(loc)) {
-          // Salir del splash hacia welcome cuando terminó de cargar
           if (loc == AppRoutes.splash) return AppRoutes.welcome;
           return null;
         }
-        // Si está en client/home puede explorar sin cuenta
-        if (loc.startsWith('/client')) return null;
-        // Cualquier otra ruta protegida → welcome
+        // Exploración pública de catálogo, comunidad y perfiles
+        if (loc.startsWith('/client/home') ||
+            loc.startsWith('/client/social') ||
+            loc.startsWith('/service/') ||
+            loc.startsWith('/profile/')) {
+          return null;
+        }
         return AppRoutes.welcome;
       }
 
-      // ── Autenticado ───────────────────────────────────────────────────────
-
-      // Verificación facial de identidad (Tarea 2, ver docs/KYC.md): aplica
-      // a YOER y Cliente por igual. Mientras no esté 'verified', se fuerza
-      // /kyc — salvo que ya esté ahí, para no crear un loop de redirect.
       if (user != null && !user.kycStatus.isVerified) {
+        if (loc == AppRoutes.legalTerms) return null;
         return loc == AppRoutes.kyc ? null : AppRoutes.kyc;
       }
 
-      // Si está en una ruta de auth, en splash, o ya verificó KYC y sigue en
-      // /kyc → mandar al home correcto
-      if (publicRoutes.contains(loc) || loc == AppRoutes.kyc) {
+      if ((publicRoutes.contains(loc) && loc != AppRoutes.legalTerms) || loc == AppRoutes.kyc) {
         return user?.isYoer == true ? AppRoutes.yoerHome : AppRoutes.clientHome;
       }
 
-      // YOER intentando entrar a rutas de cliente (excepto client/home público)
       if (user?.isYoer == true && loc.startsWith('/client') && loc != AppRoutes.clientHome) {
         return AppRoutes.yoerHome;
       }
-      // Cliente intentando entrar a rutas de yoer
       if (user?.isClient == true && loc.startsWith('/yoer')) {
         return AppRoutes.clientHome;
       }
 
-      return null; // Sin redirección: dejar pasar
+      return null;
     },
     routes: [
-      // ── Auth / splash ─────────────────────────────────────────────────────
       GoRoute(
         path: AppRoutes.splash,
         builder: (_, __) => const SplashScreen(),
@@ -187,6 +172,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 _fadePage(const RadarScreen(), state),
           ),
           GoRoute(
+            path: AppRoutes.yoerSocial,
+            pageBuilder: (_, state) =>
+                _fadePage(const SocialFeedScreen(), state),
+          ),
+          GoRoute(
             path: AppRoutes.yoerWallet,
             pageBuilder: (_, state) =>
                 _fadePage(const WalletScreen(), state),
@@ -219,10 +209,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             pageBuilder: (_, state) =>
                 _fadePage(const ClientTasksScreen(), state),
           ),
+          GoRoute(
+            path: AppRoutes.clientSocial,
+            pageBuilder: (_, state) =>
+                _fadePage(const SocialFeedScreen(), state),
+          ),
         ],
       ),
 
       // ── Pantallas compartidas ─────────────────────────────────────────────
+      GoRoute(
+        path: AppRoutes.publicProfile,
+        builder: (context, state) =>
+            PublicProfileScreen(userId: state.pathParameters['userId']!),
+      ),
       GoRoute(
         path: AppRoutes.serviceDetail,
         builder: (context, state) =>
@@ -289,10 +289,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(
-              '¡Ups!',
-              style: context.textTheme.headlineMedium,
-            ),
+            Text('¡Ups!', style: context.textTheme.headlineMedium),
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -314,7 +311,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 });
 
-// ── Transiciones ──────────────────────────────────────────────────────────────
 CustomTransitionPage<void> _slidePage(Widget child, GoRouterState state) {
   return CustomTransitionPage<void>(
     key: state.pageKey,

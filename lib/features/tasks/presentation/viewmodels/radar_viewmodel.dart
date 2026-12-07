@@ -7,6 +7,11 @@ export '../../data/datasources/task_remote_datasource.dart';
 
 class RadarState {
   final bool isLoading;
+  final double radiusKm;
+  final bool includeRemote;
+  final double? userLat;
+  final double? userLng;
+  final String? locationLabel;
   final List<UrgentTaskEntity> urgentTasks;
   final List<TaskRequestEntity> openTaskRequests;
   final List<TaskApplicationEntity> myApplications;
@@ -15,6 +20,11 @@ class RadarState {
 
   const RadarState({
     this.isLoading = false,
+    this.radiusKm = 10.0,
+    this.includeRemote = false,
+    this.userLat,
+    this.userLng,
+    this.locationLabel,
     this.urgentTasks = const [],
     this.openTaskRequests = const [],
     this.myApplications = const [],
@@ -22,8 +32,15 @@ class RadarState {
     this.successMessage,
   });
 
+  bool get hasLocation => userLat != null && userLng != null;
+
   RadarState copyWith({
     bool? isLoading,
+    double? radiusKm,
+    bool? includeRemote,
+    double? userLat,
+    double? userLng,
+    String? locationLabel,
     List<UrgentTaskEntity>? urgentTasks,
     List<TaskRequestEntity>? openTaskRequests,
     List<TaskApplicationEntity>? myApplications,
@@ -34,6 +51,11 @@ class RadarState {
   }) {
     return RadarState(
       isLoading: isLoading ?? this.isLoading,
+      radiusKm: radiusKm ?? this.radiusKm,
+      includeRemote: includeRemote ?? this.includeRemote,
+      userLat: userLat ?? this.userLat,
+      userLng: userLng ?? this.userLng,
+      locationLabel: locationLabel ?? this.locationLabel,
       urgentTasks: urgentTasks ?? this.urgentTasks,
       openTaskRequests: openTaskRequests ?? this.openTaskRequests,
       myApplications: myApplications ?? this.myApplications,
@@ -53,23 +75,68 @@ class RadarViewModel extends StateNotifier<RadarState> {
   final TaskRemoteDataSource _ds;
   RadarViewModel(this._ds) : super(const RadarState());
 
-  Future<void> loadUrgentTasks({double? lat, double? lng}) async {
-    state = state.copyWith(isLoading: true, clearError: true);
+  Future<void> refreshRadar({
+    double? lat,
+    double? lng,
+    String? locationLabel,
+    double? radiusKm,
+    bool? includeRemote,
+    String? yoerId,
+    ServiceCategory? category,
+  }) async {
+    final nextLat = lat ?? state.userLat;
+    final nextLng = lng ?? state.userLng;
+    final nextRadius = radiusKm ?? state.radiusKm;
+    final nextRemote = includeRemote ?? state.includeRemote;
+    final nextLabel = locationLabel ?? state.locationLabel;
+
+    state = state.copyWith(
+      isLoading: true,
+      userLat: nextLat,
+      userLng: nextLng,
+      locationLabel: nextLabel,
+      radiusKm: nextRadius,
+      includeRemote: nextRemote,
+      clearError: true,
+    );
+
     try {
-      final tasks = await _ds.getNearbyUrgentTasks(lat: lat, lng: lng);
-      state = state.copyWith(isLoading: false, urgentTasks: tasks);
+      final results = await Future.wait([
+        _ds.getNearbyUrgentTasks(
+          lat: nextLat,
+          lng: nextLng,
+          radiusKm: nextRadius,
+        ),
+        _ds.getOpenTaskRequests(
+          category: category,
+          lat: nextLat,
+          lng: nextLng,
+          radiusKm: nextRadius,
+          includeRemote: nextRemote,
+        ),
+        if (yoerId != null)
+          _ds.getMyApplications(yoerId)
+        else
+          Future.value(state.myApplications),
+      ]);
+
+      state = state.copyWith(
+        isLoading: false,
+        urgentTasks: results[0] as List<UrgentTaskEntity>,
+        openTaskRequests: results[1] as List<TaskRequestEntity>,
+        myApplications: results[2] as List<TaskApplicationEntity>,
+      );
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
     }
   }
 
+  Future<void> loadUrgentTasks({double? lat, double? lng}) async {
+    await refreshRadar(lat: lat, lng: lng);
+  }
+
   Future<void> loadOpenTaskRequests({ServiceCategory? category}) async {
-    try {
-      final tasks = await _ds.getOpenTaskRequests(category: category);
-      state = state.copyWith(openTaskRequests: tasks);
-    } catch (e) {
-      state = state.copyWith(error: e.toString());
-    }
+    await refreshRadar(category: category);
   }
 
   Future<void> loadMyApplications(String yoerId) async {
@@ -85,10 +152,10 @@ class RadarViewModel extends StateNotifier<RadarState> {
     try {
       await _ds.applyToUrgentTask(urgentTaskId, yoerId, proposal: proposal);
       await loadMyApplications(yoerId);
-      state = state.copyWith(successMessage: '¡Postulación enviada!');
+      state = state.copyWith(successMessage: '¡Postulación enviada con éxito!');
       return true;
     } catch (e) {
-      state = state.copyWith(error: e.toString());
+      state = state.copyWith(error: e.toString().replaceAll('Exception: ', ''));
       return false;
     }
   }
@@ -97,10 +164,10 @@ class RadarViewModel extends StateNotifier<RadarState> {
     try {
       await _ds.applyToTaskRequest(taskRequestId, yoerId, proposal: proposal, proposedPrice: proposedPrice);
       await loadMyApplications(yoerId);
-      state = state.copyWith(successMessage: '¡Postulación enviada!');
+      state = state.copyWith(successMessage: '¡Postulación enviada con éxito!');
       return true;
     } catch (e) {
-      state = state.copyWith(error: e.toString());
+      state = state.copyWith(error: e.toString().replaceAll('Exception: ', ''));
       return false;
     }
   }

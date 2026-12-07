@@ -25,24 +25,30 @@ class SupabaseConfig {
   static const String badgesTable      = 'badges';
   static const String paymentCardsTable = 'payment_cards';
 
-  static const String notificationsTable          = 'notifications';
-  static const String taskRequestsTable           = 'task_requests';
-  static const String taskApplicationsTable       = 'task_applications';
-  static const String walletAccountsTable         = 'wallet_accounts';
-  static const String walletTransactionsTable     = 'wallet_transactions';
-  static const String badgeCatalogTable           = 'badge_catalog';
-  static const String sanctionAppealsTable        = 'sanction_appeals';
-  static const String supportRequestsTable        = 'support_requests';
-  static const String volunteeringEventsTable     = 'volunteering_events';
+  static const String notificationsTable            = 'notifications';
+  static const String taskRequestsTable             = 'task_requests';
+  static const String taskApplicationsTable         = 'task_applications';
+  static const String walletAccountsTable           = 'wallet_accounts';
+  static const String walletTransactionsTable       = 'wallet_transactions';
+  static const String badgeCatalogTable             = 'badge_catalog';
+  static const String sanctionAppealsTable          = 'sanction_appeals';
+  static const String supportRequestsTable          = 'support_requests';
+  static const String volunteeringEventsTable       = 'volunteering_events';
   static const String volunteeringParticipantsTable = 'volunteering_participants';
-  static const String communityEventsTable        = 'community_events';
-  static const String artistProfilesTable         = 'artist_profiles';
+  static const String communityEventsTable          = 'community_events';
+  static const String artistProfilesTable           = 'artist_profiles';
+
+  // Red social YoFans y publicaciones
+  static const String userFollowsTable        = 'user_follows';
+  static const String socialPostsTable        = 'social_posts';
+  static const String socialPostLikesTable    = 'social_post_likes';
+  static const String socialPostCommentsTable = 'social_post_comments';
 
   static const String profileImagesBucket  = 'profile-images';
   static const String serviceImagesBucket  = 'service-images';
   static const String coverImagesBucket    = 'cover-images';
 
-  static const String createCheckoutFn = 'create-checkout-session';
+  static const String createCheckoutFn   = 'create-checkout-session';
   static const String sendNotificationFn = 'send-notification';
 
   static const String bookingsChannel  = 'bookings-channel';

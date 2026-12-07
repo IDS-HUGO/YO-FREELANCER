@@ -5,6 +5,9 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/widgets/main_scaffold.dart';
 import '../../../../shared/widgets/app_alert_dialog.dart';
+import '../../../legal/domain/privacy_notices.dart';
+import '../../../legal/presentation/screens/legal_terms_screen.dart';
+import '../../../legal/presentation/widgets/privacy_consent_sheet.dart';
 import '../../domain/entities/user_entity.dart';
 import '../viewmodels/auth_viewmodel.dart';
 
@@ -15,34 +18,62 @@ class RegisterScreen extends ConsumerStatefulWidget {
 }
 
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
-  final _formKey       = GlobalKey<FormState>();
-  final _nameCtrl      = TextEditingController();
-  final _usernameCtrl  = TextEditingController();
-  final _emailCtrl     = TextEditingController();
-  final _phoneCtrl     = TextEditingController();
-  final _passwordCtrl  = TextEditingController();
-  final _confirmCtrl   = TextEditingController();
+  final _formKey      = GlobalKey<FormState>();
+  final _nameCtrl     = TextEditingController();
+  final _usernameCtrl = TextEditingController();
+  final _emailCtrl    = TextEditingController();
+  final _phoneCtrl    = TextEditingController();
+  final _passwordCtrl = TextEditingController();
+  final _confirmCtrl  = TextEditingController();
   UserType? _selectedType;
   bool _obscure = true;
   bool _obscureConfirm = true;
+  bool _acceptedPrivacy = false;
 
   @override
   void dispose() {
-    _nameCtrl.dispose(); _usernameCtrl.dispose(); _emailCtrl.dispose();
-    _phoneCtrl.dispose(); _passwordCtrl.dispose(); _confirmCtrl.dispose();
+    _nameCtrl.dispose();
+    _usernameCtrl.dispose();
+    _emailCtrl.dispose();
+    _phoneCtrl.dispose();
+    _passwordCtrl.dispose();
+    _confirmCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _openPrivacyTerms() async {
+    final result = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => const LegalTermsScreen(requireAcceptance: true),
+      ),
+    );
+    if (result == true && mounted) {
+      setState(() => _acceptedPrivacy = true);
+    }
   }
 
   Future<void> _submit() async {
     if (_selectedType == null) {
-      showAppSnackBar(context, 'Selecciona tu tipo de cuenta', isError: true);
+      showAppSnackBar(context, 'Selecciona tu modo inicial (YOER o Cliente)', isError: true);
       return;
     }
     if (!_formKey.currentState!.validate()) return;
+    if (!_acceptedPrivacy) {
+      showAppSnackBar(
+        context,
+        'Debes aceptar el Aviso de Privacidad y los Términos de Uso para registrarte.',
+        isError: true,
+      );
+      return;
+    }
+
+    await PrivacyConsentHelper.recordAcceptance(PrivacyScope.general);
+    await PrivacyConsentHelper.recordAcceptance(PrivacyScope.serviceContract);
+
     await ref.read(authViewModelProvider.notifier).register(
       email: _emailCtrl.text.trim(),
       password: _passwordCtrl.text,
-      username: _usernameCtrl.text.trim(),
+      username: _usernameCtrl.text.trim().replaceAll('@', ''),
       fullName: _nameCtrl.text.trim(),
       userType: _selectedType!,
       phoneNumber: _phoneCtrl.text.isEmpty ? null : _phoneCtrl.text.trim(),
@@ -82,6 +113,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         );
       }
     });
+
     return Scaffold(
       backgroundColor: context.bg,
       body: SafeArea(
@@ -96,17 +128,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 IconButton(
                   onPressed: () => context.go(AppRoutes.welcome),
                   style: IconButton.styleFrom(
-                    side: BorderSide(color: context.colors.outlineVariant),
+                    side: BorderSide(color: context.border),
                   ),
                   icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 16),
                 ),
-                const SizedBox(height: AppSpacing.xxxl),
-                Text('Crear\ncuenta',
-                    style: context.textTheme.displaySmall?.copyWith(height: 1.2)),
-                const SizedBox(height: AppSpacing.sm),
-                Text('Elige cómo quieres usar la plataforma',
-                    style: context.textTheme.bodyMedium),
                 const SizedBox(height: AppSpacing.xxl),
+                Text('Crear\ncuenta',
+                    style: context.textTheme.displaySmall?.copyWith(height: 1.15)),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Elige cómo iniciar (podrás cambiar entre Cliente y YOER en cualquier momento)',
+                  style: context.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: AppSpacing.xl),
 
                 // Tipo de usuario
                 SizedBox(
@@ -115,12 +149,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     segments: const [
                       ButtonSegment(
                         value: UserType.yoer,
-                        label: Text('YOER'),
+                        label: Text('YOER (Ofrecer)'),
                         icon: Text('🔧'),
                       ),
                       ButtonSegment(
                         value: UserType.client,
-                        label: Text('Cliente'),
+                        label: Text('Cliente (Contratar)'),
                         icon: Text('🛒'),
                       ),
                     ],
@@ -138,16 +172,20 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   child: Text(
                     _selectedTypeDescription,
                     key: ValueKey(_selectedType),
-                    style: context.textTheme.bodySmall,
+                    style: TextStyle(
+                      color: context.accentGreen,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xxl),
 
-                _field(_nameCtrl,     'NOMBRE COMPLETO',  'Juan Pérez',         Icons.person_outline_rounded),
+                _field(_nameCtrl,     'NOMBRE COMPLETO',     'Juan Pérez',          Icons.person_outline_rounded),
                 const SizedBox(height: AppSpacing.lg),
-                _field(_usernameCtrl, 'USUARIO',          '@tu_usuario',         Icons.alternate_email_rounded),
+                _field(_usernameCtrl, 'USUARIO (@)',         'tu_usuario',          Icons.alternate_email_rounded),
                 const SizedBox(height: AppSpacing.lg),
-                _field(_emailCtrl,    'CORREO',           'correo@email.com',    Icons.mail_outline_rounded,
+                _field(_emailCtrl,    'CORREO ELECTRÓNICO',  'correo@email.com',    Icons.mail_outline_rounded,
                     type: TextInputType.emailAddress,
                     validator: (v) {
                       if (v == null || v.isEmpty) return 'Campo requerido';
@@ -155,13 +193,62 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       return null;
                     }),
                 const SizedBox(height: AppSpacing.lg),
-                _field(_phoneCtrl,    'TELÉFONO (OPCIONAL)', '+52 55 1234 5678', Icons.phone_outlined,
+                _field(_phoneCtrl,    'TELÉFONO (CIFRADO OPCIONAL)', '+52 55 1234 5678', Icons.phone_outlined,
                     type: TextInputType.phone, required: false),
                 const SizedBox(height: AppSpacing.lg),
                 _passwordField(),
                 const SizedBox(height: AppSpacing.lg),
                 _confirmField(),
-                const SizedBox(height: AppSpacing.xxxl),
+                const SizedBox(height: AppSpacing.xl),
+
+                // Aceptación obligatoria de Aviso de Privacidad LFPDPPP
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: context.surface,
+                    borderRadius: AppRadius.lgR,
+                    border: Border.all(
+                      color: _acceptedPrivacy ? context.accentGreen : context.border,
+                      width: _acceptedPrivacy ? 1.5 : 1.0,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CheckboxListTile(
+                        value: _acceptedPrivacy,
+                        onChanged: (v) => setState(() => _acceptedPrivacy = v ?? false),
+                        controlAffinity: ListTileControlAffinity.leading,
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        activeColor: context.accentGreen,
+                        title: Text(
+                          'He leído y acepto el Aviso de Privacidad Integral (LFPDPPP) y los Términos de Uso de YO FREELANCER.',
+                          style: context.textTheme.bodySmall?.copyWith(
+                            color: context.textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: InkWell(
+                          onTap: _openPrivacyTerms,
+                          child: Text(
+                            'Leer Aviso de Privacidad y Términos completos →',
+                            style: TextStyle(
+                              color: context.accentGreen,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xxl),
 
                 SizedBox(
                   width: double.infinity,
@@ -170,11 +257,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 200),
                       child: state.isLoading
-                          ? const SizedBox(
-                              key: ValueKey('loading'),
-                              width: 22, height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2.5,
-                                  valueColor: AlwaysStoppedAnimation(Colors.white)))
+                          ? SizedBox(
+                              key: const ValueKey('loading'),
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                valueColor: AlwaysStoppedAnimation(context.colors.onPrimary),
+                              ),
+                            )
                           : const Text('Crear Cuenta', key: ValueKey('label')),
                     ),
                   ),
@@ -187,8 +278,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     onTap: () => context.go(AppRoutes.login),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xs / 2),
-                      child: Text('Inicia sesión',
-                          style: context.textTheme.labelLarge?.copyWith(color: context.colors.primary)),
+                      child: Text(
+                        'Inicia sesión',
+                        style: TextStyle(
+                          color: context.accentGreen,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
                   ),
                 ]),
@@ -204,11 +301,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   String get _selectedTypeDescription {
     switch (_selectedType) {
       case UserType.yoer:
-        return 'Ofrecerás tus servicios a clientes en la plataforma';
+        return '✓ Ofrecerás servicios, usarás el Radar GPS y ganarás YoFans (puedes girar a Cliente cuando quieras).';
       case UserType.client:
-        return 'Contratarás los servicios de los YOERs';
+        return '✓ Contratarás YOERs, publicarás tareas y seguirás perfiles como YoFan (puedes girar a YOER cuando quieras).';
       case null:
-        return 'Elige el tipo de cuenta que quieres crear';
+        return 'Selecciona tu modo principal para comenzar';
     }
   }
 
@@ -222,7 +319,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     String? Function(String?)? validator,
   }) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: context.textTheme.labelLarge?.copyWith(letterSpacing: 1.2)),
+      Text(label, style: context.textTheme.labelLarge?.copyWith(letterSpacing: 1.0, fontSize: 12)),
       const SizedBox(height: AppSpacing.sm),
       TextFormField(
         controller: ctrl,
@@ -238,7 +335,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   Widget _passwordField() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text('CONTRASEÑA', style: context.textTheme.labelLarge?.copyWith(letterSpacing: 1.2)),
+    Text('CONTRASEÑA', style: context.textTheme.labelLarge?.copyWith(letterSpacing: 1.0, fontSize: 12)),
     const SizedBox(height: AppSpacing.sm),
     TextFormField(
       controller: _passwordCtrl,
@@ -261,7 +358,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   ]);
 
   Widget _confirmField() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text('CONFIRMAR CONTRASEÑA', style: context.textTheme.labelLarge?.copyWith(letterSpacing: 1.2)),
+    Text('CONFIRMAR CONTRASEÑA', style: context.textTheme.labelLarge?.copyWith(letterSpacing: 1.0, fontSize: 12)),
     const SizedBox(height: AppSpacing.sm),
     TextFormField(
       controller: _confirmCtrl,

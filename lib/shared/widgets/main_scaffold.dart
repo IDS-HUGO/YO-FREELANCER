@@ -26,8 +26,8 @@ class MainScaffold extends StatelessWidget {
   }
 }
 
-/// Barra de navegación inferior Material 3 (`NavigationBar`), con estilo
-/// tomado de `navigationBarTheme` en [AppTheme].
+/// Barra de navegación inferior Material 3 (`NavigationBar`) con pestaña de
+/// Comunidad YoFans integrada tanto para YOER como para Cliente.
 class _AppNavigationBar extends StatelessWidget {
   final UserType userType;
 
@@ -60,18 +60,19 @@ class _AppNavigationBar extends StatelessWidget {
   }
 
   static const _yoerItems = [
-    _NavItemData(icon: Icons.home_rounded,     label: 'Inicio',  route: AppRoutes.yoerHome),
-    _NavItemData(icon: Icons.event_note_rounded, label: 'Agenda', route: AppRoutes.yoerAgenda),
-    _NavItemData(icon: Icons.radar_rounded,    label: 'Radar',   route: AppRoutes.yoerRadar),
-    _NavItemData(icon: Icons.account_balance_wallet_rounded, label: 'Billetera', route: AppRoutes.yoerWallet),
-    _NavItemData(icon: Icons.person_rounded,   label: 'Perfil',  route: AppRoutes.yoerProfile),
+    _NavItemData(icon: Icons.home_rounded,                   label: 'Inicio',    route: AppRoutes.yoerHome),
+    _NavItemData(icon: Icons.radar_rounded,                  label: 'Radar',     route: AppRoutes.yoerRadar),
+    _NavItemData(icon: Icons.dynamic_feed_rounded,           label: 'Comunidad', route: AppRoutes.yoerSocial),
+    _NavItemData(icon: Icons.event_note_rounded,             label: 'Agenda',    route: AppRoutes.yoerAgenda),
+    _NavItemData(icon: Icons.person_rounded,                 label: 'Perfil',    route: AppRoutes.yoerProfile),
   ];
 
   static const _clientItems = [
-    _NavItemData(icon: Icons.explore_rounded,  label: 'Explorar', route: AppRoutes.clientHome),
-    _NavItemData(icon: Icons.assignment_outlined, label: 'Tareas', route: AppRoutes.clientTasks),
-    _NavItemData(icon: Icons.book_rounded,     label: 'Reservas', route: AppRoutes.clientBookings),
-    _NavItemData(icon: Icons.person_rounded,   label: 'Perfil',   route: AppRoutes.clientProfile),
+    _NavItemData(icon: Icons.explore_rounded,                label: 'Explorar',  route: AppRoutes.clientHome),
+    _NavItemData(icon: Icons.assignment_outlined,            label: 'Mis Tareas',route: AppRoutes.clientTasks),
+    _NavItemData(icon: Icons.dynamic_feed_rounded,           label: 'Comunidad', route: AppRoutes.clientSocial),
+    _NavItemData(icon: Icons.book_rounded,                   label: 'Reservas',  route: AppRoutes.clientBookings),
+    _NavItemData(icon: Icons.person_rounded,                 label: 'Perfil',    route: AppRoutes.clientProfile),
   ];
 }
 
@@ -82,7 +83,7 @@ class _NavItemData {
   const _NavItemData({required this.icon, required this.label, required this.route});
 }
 
-/// Chip de estado de reserva
+/// Chip de estado de reserva con alto contraste solar
 class BookingStatusChip extends StatelessWidget {
   final String status;
 
@@ -90,34 +91,46 @@ class BookingStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (color, bg, label) = _resolve(status);
+    final (color, bg, label) = _resolve(context, status);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Text(
         label,
         style: TextStyle(
           color: color,
           fontSize: 11,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w800,
           letterSpacing: 0.3,
         ),
       ),
     );
   }
 
-  (Color, Color, String) _resolve(String status) {
+  (Color, Color, String) _resolve(BuildContext context, String status) {
+    final green = context.accentGreen;
+    final orange = context.accentOrange;
+    final blue = context.isDark ? AppTheme.infoBlueLight : AppTheme.infoBlue;
+    final red = context.isDark ? AppTheme.alertRedLight : AppTheme.alertRed;
     switch (status) {
-      case 'PENDIENTE':   return (AppTheme.warningOrange, AppTheme.warningOrange.withValues(alpha: 0.15), 'Pendiente');
-      case 'CONFIRMADA':  return (AppTheme.brandGreen, AppTheme.brandGreen.withValues(alpha: 0.15), 'Confirmada');
-      case 'EN_PROGRESO': return (AppTheme.infoBlue, AppTheme.infoBlue.withValues(alpha: 0.15), 'En progreso');
-      case 'COMPLETADA':  return (AppTheme.brandGreen, AppTheme.brandGreen.withValues(alpha: 0.15), 'Completada');
-      case 'CANCELADA':   return (AppTheme.alertRedLight, AppTheme.alertRedLight.withValues(alpha: 0.15), 'Cancelada');
-      case 'RECHAZADA':   return (AppTheme.alertRedLight, AppTheme.alertRedLight.withValues(alpha: 0.15), 'Rechazada');
-      default:            return (AppTheme.textHintDark, AppTheme.textHintDark.withValues(alpha: 0.15), status);
+      case 'PENDIENTE':
+        return (orange, orange.withValues(alpha: 0.14), 'Pendiente');
+      case 'CONFIRMADA':
+        return (green, context.accentGreenBg, 'Confirmada');
+      case 'EN_PROGRESO':
+        return (blue, blue.withValues(alpha: 0.14), 'En progreso');
+      case 'COMPLETADA':
+        return (green, context.accentGreenBg, 'Completada');
+      case 'CANCELADA':
+        return (red, red.withValues(alpha: 0.14), 'Cancelada');
+      case 'RECHAZADA':
+        return (red, red.withValues(alpha: 0.14), 'Rechazada');
+      default:
+        return (context.textSecondary, context.cardInner, status);
     }
   }
 }
@@ -168,7 +181,7 @@ class _LoadingOverlayState extends State<LoadingOverlay> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(AppTheme.brandGreen),
+              valueColor: AlwaysStoppedAnimation<Color>(AppTheme.brandGreenVivid),
             ),
             const SizedBox(height: 24),
             Text(
@@ -176,7 +189,7 @@ class _LoadingOverlayState extends State<LoadingOverlay> {
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 16,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 12),
@@ -188,9 +201,10 @@ class _LoadingOverlayState extends State<LoadingOverlay> {
                   _phrases[_phraseIndex],
                   key: ValueKey(_phraseIndex),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppTheme.brandGreenAccent.withValues(alpha: 0.8),
-                    fontSize: 13,
+                  style: const TextStyle(
+                    color: AppTheme.brandGreenAccent,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -214,14 +228,14 @@ class RatingStars extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.star_rounded, color: const Color(0xFFFFC107), size: size),
+        Icon(Icons.star_rounded, color: const Color(0xFFFFB300), size: size),
         const SizedBox(width: 2),
         Text(
           rating.toStringAsFixed(1),
           style: TextStyle(
-            fontSize: size - 2,
-            fontWeight: FontWeight.w600,
-            color: context.colors.onSurface,
+            fontSize: size - 1.5,
+            fontWeight: FontWeight.w800,
+            color: context.textPrimary,
           ),
         ),
       ],
@@ -229,9 +243,7 @@ class RatingStars extends StatelessWidget {
   }
 }
 
-/// Avatar circular con fallback de iniciales.
-/// Si se pasa [heroTag], la imagen participa en una transición [Hero]
-/// (útil para animar de una tarjeta de listado a su pantalla de detalle).
+/// Avatar circular con fallback de iniciales de alto contraste solar.
 class UserAvatar extends StatelessWidget {
   final String? imageUrl;
   final String initials;
@@ -253,36 +265,36 @@ class UserAvatar extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: context.card,
-        border: Border.all(color: context.border, width: 1),
+        color: context.accentGreenBg,
+        border: Border.all(color: context.accentGreen.withValues(alpha: 0.45), width: 1.2),
       ),
       clipBehavior: Clip.antiAlias,
       child: imageUrl != null && imageUrl!.isNotEmpty
           ? Image.network(
               imageUrl!,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => _initials,
+              errorBuilder: (_, __, ___) => _initialsWidget(context),
             )
-          : _initials,
+          : _initialsWidget(context),
     );
 
     if (heroTag == null) return avatar;
     return Hero(tag: heroTag!, child: avatar);
   }
 
-  Widget get _initials => Center(
+  Widget _initialsWidget(BuildContext context) => Center(
         child: Text(
           initials,
           style: TextStyle(
-            color: AppTheme.brandGreen,
-            fontSize: size * 0.35,
-            fontWeight: FontWeight.w700,
+            color: context.accentGreen,
+            fontSize: size * 0.36,
+            fontWeight: FontWeight.w900,
           ),
         ),
       );
 }
 
-/// Tarjeta de sección con header
+/// Tarjeta de sección con header legible bajo luz solar
 class SectionCard extends StatelessWidget {
   final String title;
   final String? action;
@@ -305,13 +317,15 @@ class SectionCard extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              title.toUpperCase(),
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: context.colors.onSurfaceVariant,
-                letterSpacing: 1.2,
+            Expanded(
+              child: Text(
+                title.toUpperCase(),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w900,
+                  color: context.textSecondary,
+                  letterSpacing: 1.1,
+                ),
               ),
             ),
             if (action != null)
@@ -320,14 +334,14 @@ class SectionCard extends StatelessWidget {
                 borderRadius: AppRadius.smR,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 4, vertical: 2,
+                    horizontal: 6, vertical: 3,
                   ),
                   child: Text(
                     action!,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.brandGreen,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: context.accentGreen,
                       letterSpacing: 0.3,
                     ),
                   ),
@@ -377,13 +391,13 @@ class NotificationBell extends ConsumerWidget {
           child: Stack(clipBehavior: Clip.none, children: [
             Center(
               child: Icon(Icons.notifications_outlined, size: size,
-                  color: color ?? context.textSecondary),
+                  color: color ?? context.textPrimary),
             ),
             if (unread > 0)
               Positioned(
                 top: 4, right: 4,
                 child: Container(
-                  width: 8, height: 8,
+                  width: 9, height: 9,
                   decoration: const BoxDecoration(color: AppTheme.alertRedLight, shape: BoxShape.circle),
                 ),
               ),
@@ -398,7 +412,10 @@ class NotificationBell extends ConsumerWidget {
 void showAppSnackBar(BuildContext context, String message, {bool isError = false}) {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
-      content: Text(message),
+      content: Text(
+        message,
+        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+      ),
       backgroundColor: isError ? AppTheme.alertRed : AppTheme.brandGreenDark,
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: AppRadius.lgR),
@@ -407,9 +424,6 @@ void showAppSnackBar(BuildContext context, String message, {bool isError = false
   );
 }
 
-/// Modal de error reutilizable — usar en cualquier acción que falle
-/// (llamadas a Supabase, subida de archivos, etc.) para dar feedback
-/// claro en vez de fallar en silencio.
 Future<void> showAppErrorDialog(
   BuildContext context, {
   String title = 'Ocurrió un error',

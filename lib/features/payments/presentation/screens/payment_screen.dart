@@ -106,15 +106,15 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: AppTheme.brandGreen.withValues(alpha: 0.2),
+                color: context.accentGreenBg,
                 borderRadius: AppRadius.pillR,
               ),
-              child: const Text('MODO SANDBOX APROBADO', style: TextStyle(color: AppTheme.brandGreenDark, fontSize: 10, fontWeight: FontWeight.w800)),
+              child: Text('MODO SANDBOX APROBADO', style: TextStyle(color: context.accentGreen, fontSize: 10, fontWeight: FontWeight.w800)),
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
               breakdown.formattedTotal,
-              style: const TextStyle(color: AppTheme.brandGreen, fontSize: 26, fontWeight: FontWeight.w900),
+              style: TextStyle(color: context.accentGreen, fontSize: 26, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text('Servicio: ${_booking!.serviceName}', style: TextStyle(color: context.textSecondary, fontSize: 13), textAlign: TextAlign.center),
@@ -301,12 +301,12 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.brandGreen.withValues(alpha: 0.15),
+                                    color: context.accentGreenBg,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
                                     'Comisión plataforma: ${breakdown.feePercentLabel}',
-                                    style: const TextStyle(color: AppTheme.brandGreen, fontSize: 10, fontWeight: FontWeight.w700),
+                                    style: TextStyle(color: context.accentGreen, fontSize: 10, fontWeight: FontWeight.w800),
                                   ),
                                 ),
                               ],
@@ -331,7 +331,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                                 const Text('Total a pagar', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                                 Text(
                                   breakdown.formattedTotal,
-                                  style: const TextStyle(color: AppTheme.brandGreen, fontSize: 22, fontWeight: FontWeight.w900),
+                                  style: TextStyle(color: context.accentGreen, fontSize: 22, fontWeight: FontWeight.w900),
                                 ),
                               ],
                             ),
@@ -410,17 +410,17 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                               child: RichText(
                                 text: TextSpan(
                                   style: context.textTheme.bodySmall?.copyWith(fontSize: 12),
-                                  children: const [
-                                    TextSpan(text: 'Acepto los '),
+                                  children: [
+                                    const TextSpan(text: 'Acepto los '),
                                     TextSpan(
-                                      text: 'Términos y Condiciones',
+                                      text: 'Términos, Condiciones y Aviso de Privacidad',
                                       style: TextStyle(
-                                        color: AppTheme.brandGreen,
-                                        fontWeight: FontWeight.w700,
+                                        color: context.accentGreen,
+                                        fontWeight: FontWeight.w800,
                                         decoration: TextDecoration.underline,
                                       ),
                                     ),
-                                    TextSpan(text: ', la custodia en Garantía Escrow y la comisión de intermediación del 10%.'),
+                                    const TextSpan(text: ', la custodia en Garantía Escrow y la comisión de intermediación del 10%.'),
                                   ],
                                 ),
                               ),

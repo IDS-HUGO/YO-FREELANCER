@@ -23,13 +23,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
+      duration: const Duration(milliseconds: 1100),
     );
-    _fade  = Tween<double>(begin: 0, end: 1).animate(
+    _fade = Tween<double>(begin: 0, end: 1).animate(
       CurvedAnimation(parent: _ctrl, curve: const Interval(0, 0.6, curve: Curves.easeOut)),
     );
-    _scale = Tween<double>(begin: 0.7, end: 1).animate(
-      CurvedAnimation(parent: _ctrl, curve: const Interval(0, 0.6, curve: Curves.elasticOut)),
+    _scale = Tween<double>(begin: 0.75, end: 1).animate(
+      CurvedAnimation(parent: _ctrl, curve: const Interval(0, 0.65, curve: Curves.elasticOut)),
     );
     _ctrl.forward();
   }
@@ -43,47 +43,86 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.bg,
-      body: Center(
-        child: AnimatedBuilder(
-          animation: _ctrl,
-          builder: (_, __) => FadeTransition(
-            opacity: _fade,
-            child: ScaleTransition(
-              scale: _scale,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      color: context.card,
-                      borderRadius: AppRadius.xxlR,
-                      border: Border.all(color: context.border),
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFF1FE03A), // Verde vivo luminoso
+              Color(0xFF0E9E22), // Esmeralda vibrante
+              Color(0xFF076B17), // Base profunda de alto contraste
+            ],
+          ),
+        ),
+        child: Center(
+          child: AnimatedBuilder(
+            animation: _ctrl,
+            builder: (_, __) => FadeTransition(
+              opacity: _fade,
+              child: ScaleTransition(
+                scale: _scale,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 112,
+                      height: 112,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(32),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.28),
+                            blurRadius: 28,
+                            offset: const Offset(0, 12),
+                          ),
+                        ],
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: SvgPicture.asset('assets/images/yofreelancer-icon-verde.svg'),
+                      ),
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: SvgPicture.asset('assets/images/yofreelancer-icon-verde.svg'),
+                    const SizedBox(height: AppSpacing.xl),
+                    Text(
+                      'YO FREE-LANCER',
+                      style: context.textTheme.headlineMedium?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 2.2,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  Text(
-                    'YO FREE-LANCER',
-                    style: context.textTheme.headlineSmall?.copyWith(letterSpacing: 2),
-                  ),
-                  const SizedBox(height: AppSpacing.xs + 2),
-                  Text(
-                    'Tu trabajo habla por ti',
-                    style: context.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.huge + AppSpacing.md),
-                  const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ],
+                    const SizedBox(height: AppSpacing.xs + 2),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.25),
+                        borderRadius: AppRadius.pillR,
+                      ),
+                      child: const Text(
+                        'Tu trabajo habla por ti',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.huge + AppSpacing.md),
+                    const SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 3,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -116,7 +155,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
         CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
     _fade = Tween<double>(begin: 0, end: 1).animate(
         CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
-    Future.delayed(const Duration(milliseconds: 200), () {
+    Future.delayed(const Duration(milliseconds: 150), () {
       if (mounted) _ctrl.forward();
     });
   }
@@ -129,92 +168,165 @@ class _WelcomeScreenState extends State<WelcomeScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
     return Scaffold(
       backgroundColor: context.bg,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl + AppSpacing.xs),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Spacer(),
-              // Logo
-              Container(
-                width: 160,
-                height: 160,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(46),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.brandGreen.withValues(alpha: 0.35),
-                      blurRadius: 32,
-                      offset: const Offset(0, 12),
-                    ),
+      body: Stack(
+        children: [
+          // Resplandor verde vivo superior para dar energía sin restar legibilidad al sol
+          Positioned(
+            top: -120,
+            left: -60,
+            right: -60,
+            child: Container(
+              height: 340,
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  colors: [
+                    AppTheme.brandGreenLight.withValues(alpha: isDark ? 0.28 : 0.22),
+                    AppTheme.brandGreen.withValues(alpha: 0.0),
                   ],
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: SvgPicture.asset('assets/images/yofreelancer-icon-verde.svg'),
+                  radius: 0.85,
                 ),
               ),
-              const SizedBox(height: AppSpacing.xxxl + AppSpacing.xs),
-              Text(
-                'YO FREE-LANCER',
-                style: context.textTheme.headlineMedium?.copyWith(letterSpacing: 2.5),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Conecta talento con oportunidades en México',
-                textAlign: TextAlign.center,
-                style: context.textTheme.bodyMedium,
-              ),
-              const Spacer(),
-
-              // Botones animados
-              AnimatedBuilder(
-                animation: _ctrl,
-                builder: (_, child) => Transform.translate(
-                  offset: Offset(0, _slideY.value),
-                  child: Opacity(opacity: _fade.value, child: child),
-                ),
-                child: Column(
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: () => context.go(AppRoutes.login),
-                        child: const Text('Iniciar Sesión'),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md + 2),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: () => context.go(AppRoutes.register),
-                        child: const Text('Crear Cuenta'),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xxl),
-                    InkWell(
-                      borderRadius: AppRadius.smR,
-                      onTap: () => context.go(AppRoutes.clientHome),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md, vertical: AppSpacing.sm,
-                        ),
-                        child: Text(
-                          'Explorar sin cuenta',
-                          style: context.textTheme.bodyMedium,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl + AppSpacing.xs),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Spacer(),
+                  // Logo con sombra viva esmeralda
+                  Container(
+                    width: 152,
+                    height: 152,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(42),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppTheme.brandGreen.withValues(alpha: 0.42),
+                          blurRadius: 34,
+                          spreadRadius: 2,
+                          offset: const Offset(0, 12),
+                        ),
+                      ],
+                    ),
+                    child: SvgPicture.asset('assets/images/yofreelancer-icon-verde.svg'),
+                  ),
+                  const SizedBox(height: AppSpacing.xxxl),
+                  Text(
+                    'YO FREE-LANCER',
+                    textAlign: TextAlign.center,
+                    style: context.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 2.2,
+                      color: context.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: context.accentGreenBg,
+                      borderRadius: AppRadius.pillR,
+                      border: Border.all(color: context.accentGreen.withValues(alpha: 0.35)),
+                    ),
+                    child: Text(
+                      'Red social de talento, oficios y servicios en México',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: context.accentGreen,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'Contrata expertos cercanos con Radar GPS, síguelos como YoFan y califica cada trabajo con seguridad.',
+                    textAlign: TextAlign.center,
+                    style: context.textTheme.bodyMedium?.copyWith(
+                      color: context.textSecondary,
+                      height: 1.45,
+                    ),
+                  ),
+                  const Spacer(),
+
+                  // Botones animados de máximo contraste solar
+                  AnimatedBuilder(
+                    animation: _ctrl,
+                    builder: (_, child) => Transform.translate(
+                      offset: Offset(0, _slideY.value),
+                      child: Opacity(opacity: _fade.value, child: child),
+                    ),
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: () => context.go(AppRoutes.login),
+                            icon: const Icon(Icons.login_rounded, size: 20),
+                            label: const Text('Iniciar Sesión'),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md + 2),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () => context.go(AppRoutes.register),
+                            icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
+                            label: const Text('Crear Cuenta'),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        InkWell(
+                          borderRadius: AppRadius.pillR,
+                          onTap: () => context.go(AppRoutes.clientHome),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.lg, vertical: AppSpacing.sm + 2,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.explore_outlined, size: 17, color: context.accentGreen),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Explorar servicios sin cuenta',
+                                  style: TextStyle(
+                                    color: context.accentGreen,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        TextButton(
+                          onPressed: () => context.push(AppRoutes.legalTerms),
+                          child: Text(
+                            'Aviso de Privacidad y Términos Legales',
+                            style: TextStyle(
+                              color: context.textSecondary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

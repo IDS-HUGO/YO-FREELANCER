@@ -1,5 +1,7 @@
+import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../app/config/supabase_config.dart';
+import '../../../../core/utils/geo_utils.dart';
 import '../../../services/domain/entities/service_entity.dart' show ServiceCategory;
 
 enum TaskMode {
@@ -133,6 +135,26 @@ class UrgentTaskEntity {
     this.distanceKm,
   });
 
+  UrgentTaskEntity copyWith({double? distanceKm}) {
+    return UrgentTaskEntity(
+      id: id,
+      clientId: clientId,
+      title: title,
+      description: description,
+      category: category,
+      latitude: latitude,
+      longitude: longitude,
+      address: address,
+      maxPrice: maxPrice,
+      isActive: isActive,
+      applicantsCount: applicantsCount,
+      assignedYoerId: assignedYoerId,
+      createdAt: createdAt,
+      expiresAt: expiresAt,
+      distanceKm: distanceKm ?? this.distanceKm,
+    );
+  }
+
   factory UrgentTaskEntity.fromJson(Map<String, dynamic> json, {double? distanceKm}) {
     return UrgentTaskEntity(
       id: json['id'] as String,
@@ -177,6 +199,7 @@ class TaskRequestEntity {
   final String? assignedYoerId;
   final DateTime createdAt;
   final DateTime? expiresAt;
+  final double? distanceKm;
 
   const TaskRequestEntity({
     required this.id,
@@ -198,9 +221,64 @@ class TaskRequestEntity {
     this.assignedYoerId,
     required this.createdAt,
     this.expiresAt,
+    this.distanceKm,
   });
 
-  factory TaskRequestEntity.fromJson(Map<String, dynamic> json) {
+  bool get hasCoordinates => latitude != null && longitude != null;
+
+  DateTime? get primaryScheduledDateTime {
+    if (scheduledDates.isEmpty) return null;
+    return DateTime.tryParse(scheduledDates.first)?.toLocal();
+  }
+
+  String get formattedDateText {
+    final dt = primaryScheduledDateTime;
+    if (dt != null) {
+      return DateFormat('EEE d MMM yyyy', 'es').format(dt);
+    }
+    if (mode == TaskMode.expres) {
+      return 'Hoy (${DateFormat('d MMM yyyy', 'es').format(createdAt.toLocal())})';
+    }
+    return DateFormat('d MMM yyyy', 'es').format(createdAt.toLocal());
+  }
+
+  String get formattedTimeText {
+    final dt = primaryScheduledDateTime;
+    if (dt != null) {
+      return DateFormat('hh:mm a', 'es').format(dt);
+    }
+    if (mode == TaskMode.expres) {
+      return 'Inmediato · ${DateFormat('hh:mm a', 'es').format(createdAt.toLocal())}';
+    }
+    return DateFormat('hh:mm a', 'es').format(createdAt.toLocal());
+  }
+
+  TaskRequestEntity copyWith({double? distanceKm}) {
+    return TaskRequestEntity(
+      id: id,
+      clientId: clientId,
+      clientName: clientName,
+      title: title,
+      description: description,
+      category: category,
+      mode: mode,
+      serviceMode: serviceMode,
+      estimatedHours: estimatedHours,
+      budget: budget,
+      currency: currency,
+      address: address,
+      latitude: latitude,
+      longitude: longitude,
+      scheduledDates: scheduledDates,
+      status: status,
+      assignedYoerId: assignedYoerId,
+      createdAt: createdAt,
+      expiresAt: expiresAt,
+      distanceKm: distanceKm ?? this.distanceKm,
+    );
+  }
+
+  factory TaskRequestEntity.fromJson(Map<String, dynamic> json, {double? distanceKm}) {
     final clientProfile = json['client_profile'] as Map<String, dynamic>?;
     return TaskRequestEntity(
       id: json['id'] as String,
@@ -225,6 +303,7 @@ class TaskRequestEntity {
       assignedYoerId: json['assigned_yoer_id'] as String?,
       createdAt: DateTime.parse(json['created_at'] as String),
       expiresAt: json['expires_at'] != null ? DateTime.parse(json['expires_at'] as String) : null,
+      distanceKm: distanceKm,
     );
   }
 }
@@ -286,37 +365,37 @@ class TaskRemoteDataSource {
     yoer_profile:profiles!task_applications_yoer_id_fkey(full_name, profile_image_url, rating)
   ''';
 
-  Future<List<UrgentTaskEntity>> getNearbyUrgentTasks({double? lat, double? lng, double radiusKm = 50}) async {
-    if (lat != null && lng != null) {
-      final ranked = await _client.rpc('get_nearby_urgent_tasks', params: {
-        'user_lat': lat, 'user_lng': lng, 'radius_km': radiusKm, 'lim': 30,
-      }) as List;
-      if (ranked.isEmpty) return [];
-
-      final ids = ranked.map((e) => e['id'] as String).toList();
-      final distanceById = {for (final e in ranked) e['id'] as String: (e['distance_km'] as num).toDouble()};
-
-      final data = await _client
-          .from(SupabaseConfig.urgentTasksTable)
-          .select()
-          .inFilter('id', ids)
-          .eq('is_active', true);
-
-      final list = (data as List)
-          .map((e) => UrgentTaskEntity.fromJson(e as Map<String, dynamic>, distanceKm: distanceById[e['id']]))
-          .toList();
-      list.sort((a, b) => (a.distanceKm ?? 999999).compareTo(b.distanceKm ?? 999999));
-      return list;
-    }
-
+  Future<List<UrgentTaskEntity>> getNearbyUrgentTasks({
+    double? lat,
+    double? lng,
+    double radiusKm = 15,
+  }) async {
+    final nowIso = DateTime.now().toIso8601String();
     final data = await _client
         .from(SupabaseConfig.urgentTasksTable)
         .select()
         .eq('is_active', true)
+        .gt('expires_at', nowIso)
         .order('created_at', ascending: false)
-        .limit(30);
+        .limit(60) as List;
 
-    return (data as List).map((e) => UrgentTaskEntity.fromJson(e as Map<String, dynamic>)).toList();
+    final all = data.map((e) => UrgentTaskEntity.fromJson(e as Map<String, dynamic>)).toList();
+
+    if (lat != null && lng != null) {
+      final filtered = <UrgentTaskEntity>[];
+      for (final t in all) {
+        if (t.latitude != null && t.longitude != null) {
+          final dist = GeoUtils.distanceKm(lat, lng, t.latitude!, t.longitude!);
+          if (dist <= radiusKm) {
+            filtered.add(t.copyWith(distanceKm: dist));
+          }
+        }
+      }
+      filtered.sort((a, b) => (a.distanceKm ?? 999999).compareTo(b.distanceKm ?? 999999));
+      return filtered;
+    }
+
+    return all;
   }
 
   Future<TaskRequestEntity> createTaskRequest({
@@ -333,6 +412,22 @@ class TaskRemoteDataSource {
     double? longitude,
     List<String> scheduledDates = const [],
   }) async {
+    // Validación estricta de fecha y hora futura
+    for (final iso in scheduledDates) {
+      final parsed = DateTime.tryParse(iso);
+      if (parsed == null) {
+        throw Exception('Formato de fecha inválido.');
+      }
+      final err = GeoUtils.validateFutureSchedule(parsed.toLocal());
+      if (err != null) {
+        throw Exception(err);
+      }
+    }
+
+    if (mode == TaskMode.agendado && scheduledDates.isEmpty) {
+      throw Exception('Debes seleccionar una fecha y hora futura para agendar la tarea.');
+    }
+
     final data = await _client.from(SupabaseConfig.taskRequestsTable).insert({
       'client_id': clientId,
       'title': title,
@@ -361,7 +456,15 @@ class TaskRemoteDataSource {
     return (data as List).map((e) => TaskRequestEntity.fromJson(e as Map<String, dynamic>)).toList();
   }
 
-  Future<List<TaskRequestEntity>> getOpenTaskRequests({ServiceCategory? category}) async {
+  /// Obtiene tareas abiertas filtradas estrictamente por el radio municipal en km
+  /// cuando el usuario proporciona sus coordenadas GPS.
+  Future<List<TaskRequestEntity>> getOpenTaskRequests({
+    ServiceCategory? category,
+    double? lat,
+    double? lng,
+    double radiusKm = 15,
+    bool includeRemote = false,
+  }) async {
     var query = _client
         .from(SupabaseConfig.taskRequestsTable)
         .select('*, client_profile:profiles!task_requests_client_id_fkey(full_name)')
@@ -369,8 +472,40 @@ class TaskRemoteDataSource {
 
     if (category != null) query = query.eq('category', category.name);
 
-    final data = await query.order('created_at', ascending: false).limit(30);
-    return (data as List).map((e) => TaskRequestEntity.fromJson(e as Map<String, dynamic>)).toList();
+    final data = await query.order('created_at', ascending: false).limit(80) as List;
+    final all = data.map((e) => TaskRequestEntity.fromJson(e as Map<String, dynamic>)).toList();
+
+    // Excluir tareas agendadas cuya fecha ya venció
+    final now = DateTime.now();
+    final validTimeTasks = all.where((t) {
+      final dt = t.primaryScheduledDateTime;
+      if (dt != null && dt.isBefore(now.subtract(const Duration(minutes: 15)))) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    if (lat != null && lng != null) {
+      final withinRange = <TaskRequestEntity>[];
+      for (final t in validTimeTasks) {
+        if (t.serviceMode == TaskServiceMode.enLinea) {
+          if (includeRemote) {
+            withinRange.add(t);
+          }
+          continue;
+        }
+        if (t.latitude != null && t.longitude != null) {
+          final dist = GeoUtils.distanceKm(lat, lng, t.latitude!, t.longitude!);
+          if (dist <= radiusKm) {
+            withinRange.add(t.copyWith(distanceKm: dist));
+          }
+        }
+      }
+      withinRange.sort((a, b) => (a.distanceKm ?? 999999).compareTo(b.distanceKm ?? 999999));
+      return withinRange;
+    }
+
+    return validTimeTasks;
   }
 
   Future<void> cancelTaskRequest(String id) async {
@@ -387,7 +522,23 @@ class TaskRemoteDataSource {
         .eq('id', id);
   }
 
-  Future<void> applyToTaskRequest(String taskRequestId, String yoerId, {String? proposal, double? proposedPrice}) async {
+  /// Postularse a una tarea: prohíbe estrictamente que el propio dueño se postule.
+  Future<void> applyToTaskRequest(
+    String taskRequestId,
+    String yoerId, {
+    String? proposal,
+    double? proposedPrice,
+  }) async {
+    final taskRow = await _client
+        .from(SupabaseConfig.taskRequestsTable)
+        .select('client_id')
+        .eq('id', taskRequestId)
+        .single();
+
+    if (taskRow['client_id'] == yoerId) {
+      throw Exception('Restricción: No puedes postularte ni realizar una tarea que tú mismo publicaste.');
+    }
+
     await _client.from(SupabaseConfig.taskApplicationsTable).insert({
       'target_type': 'TASK_REQUEST',
       'task_request_id': taskRequestId,
@@ -397,7 +548,23 @@ class TaskRemoteDataSource {
     });
   }
 
-  Future<void> applyToUrgentTask(String urgentTaskId, String yoerId, {String? proposal, double? proposedPrice}) async {
+  /// Postularse a una tarea urgente: prohíbe estrictamente que el propio dueño se postule.
+  Future<void> applyToUrgentTask(
+    String urgentTaskId,
+    String yoerId, {
+    String? proposal,
+    double? proposedPrice,
+  }) async {
+    final taskRow = await _client
+        .from(SupabaseConfig.urgentTasksTable)
+        .select('client_id')
+        .eq('id', urgentTaskId)
+        .single();
+
+    if (taskRow['client_id'] == yoerId) {
+      throw Exception('Restricción: No puedes postularte ni realizar una tarea urgente que tú mismo publicaste.');
+    }
+
     await _client.from(SupabaseConfig.taskApplicationsTable).insert({
       'target_type': 'URGENT_TASK',
       'urgent_task_id': urgentTaskId,
@@ -427,9 +594,10 @@ class TaskRemoteDataSource {
     return (data as List).map((e) => TaskApplicationEntity.fromJson(e as Map<String, dynamic>)).toList();
   }
 
-  /// Acepta la postulación y asigna al YOER de forma atómica en el servidor
-  /// (ver función `accept_task_application` en supabase_migration_v2.sql).
-  Future<void> acceptApplication(TaskApplicationEntity app) async {
+  Future<void> acceptApplication(TaskApplicationEntity app, {String? currentClientId}) async {
+    if (currentClientId != null && app.yoerId == currentClientId) {
+      throw Exception('Restricción: No puedes auto-asignarte tu propia tarea.');
+    }
     await _client.rpc('accept_task_application', params: {'app_id': app.id});
   }
 

@@ -4,6 +4,7 @@ import '../../../../shared/theme/app_theme.dart';
 import '../../../auth/presentation/viewmodels/auth_viewmodel.dart';
 import '../../data/datasources/task_remote_datasource.dart';
 import '../viewmodels/client_tasks_viewmodel.dart';
+import '../widgets/task_schedule_frame.dart';
 import 'create_task_request_screen.dart';
 import 'task_request_detail_screen.dart';
 
@@ -36,15 +37,15 @@ class _ClientTasksScreenState extends ConsumerState<ClientTasksScreen> {
             child: Row(children: [
               Text('Mis Tareas', style: context.textTheme.headlineSmall),
               const Spacer(),
-              FilledButton.tonalIcon(
+              FilledButton.icon(
                 onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const CreateTaskRequestScreen())),
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 40),
+                  minimumSize: const Size(0, 42),
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 ),
                 icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Nueva'),
+                label: const Text('Nueva Tarea'),
               ),
             ]),
           ),
@@ -72,17 +73,42 @@ class _ClientTasksScreenState extends ConsumerState<ClientTasksScreen> {
                                   padding: const EdgeInsets.all(AppSpacing.lg),
                                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                     Row(children: [
-                                      Expanded(child: Text(t.title,
-                                          style: context.textTheme.titleSmall,
-                                          maxLines: 1, overflow: TextOverflow.ellipsis)),
+                                      Expanded(
+                                        child: Text(
+                                          t.title,
+                                          style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
                                       _StatusDot(status: t.status),
                                     ]),
-                                    const SizedBox(height: AppSpacing.sm),
-                                    Text('${t.category.emoji} ${t.category.displayName} · ${t.mode.displayName}',
-                                        style: context.textTheme.bodySmall),
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      children: [
+                                        Text(
+                                          '${t.category.emoji} ${t.category.displayName} · ${t.mode.displayName}',
+                                          style: TextStyle(
+                                            color: context.accentGreen,
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        const Spacer(),
+                                        Text(
+                                          '\$${t.budget.toStringAsFixed(0)} ${t.currency}',
+                                          style: TextStyle(
+                                            color: context.accentGreen,
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                     const SizedBox(height: AppSpacing.md),
-                                    Text('\$${t.budget.toStringAsFixed(0)} ${t.currency}',
-                                        style: const TextStyle(color: AppTheme.brandGreen, fontSize: 15, fontWeight: FontWeight.w800)),
+                                    // Recuadro enmarcado de Fecha, Hora y Geolocalización
+                                    TaskScheduleFrame(task: t, compact: true),
                                   ]),
                                 ),
                               ),
@@ -99,20 +125,27 @@ class _ClientTasksScreenState extends ConsumerState<ClientTasksScreen> {
   Widget _empty(BuildContext context) {
     return Center(
       key: const ValueKey('empty'),
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(Icons.assignment_outlined, color: context.textHint, size: 64),
-        const SizedBox(height: AppSpacing.lg),
-        Text('Sin tareas publicadas', style: context.textTheme.titleMedium),
-        const SizedBox(height: AppSpacing.sm),
-        Text('Publica lo que necesitas y los YOERs cercanos se postularán',
-            textAlign: TextAlign.center, style: context.textTheme.bodyMedium),
-        const SizedBox(height: AppSpacing.xxl),
-        FilledButton(
-          onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CreateTaskRequestScreen())),
-          child: const Text('Crear tarea'),
-        ),
-      ]),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xxl),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(Icons.assignment_outlined, color: context.accentGreen, size: 64),
+          const SizedBox(height: AppSpacing.lg),
+          Text('Sin tareas publicadas', style: context.textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Publica lo que necesitas con fecha, hora y ubicación GPS para que los YOERs de tu municipio se postulen.',
+            textAlign: TextAlign.center,
+            style: context.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: AppSpacing.xxl),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CreateTaskRequestScreen())),
+            icon: const Icon(Icons.add_location_alt_outlined),
+            label: const Text('Crear mi primera tarea'),
+          ),
+        ]),
+      ),
     );
   }
 }
@@ -124,15 +157,22 @@ class _StatusDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (status) {
-      TaskRequestStatus.abierta => AppTheme.brandGreen,
-      TaskRequestStatus.asignada => AppTheme.infoBlue,
-      TaskRequestStatus.completada => AppTheme.brandGreen,
-      TaskRequestStatus.cancelada => AppTheme.alertRedLight,
+      TaskRequestStatus.abierta => context.accentGreen,
+      TaskRequestStatus.asignada => context.isDark ? AppTheme.infoBlueLight : AppTheme.infoBlue,
+      TaskRequestStatus.completada => context.accentGreen,
+      TaskRequestStatus.cancelada => context.isDark ? AppTheme.alertRedLight : AppTheme.alertRed,
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs / 2),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: AppRadius.pillR),
-      child: Text(status.displayName, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w700)),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: AppRadius.pillR,
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Text(
+        status.displayName,
+        style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w800),
+      ),
     );
   }
 }

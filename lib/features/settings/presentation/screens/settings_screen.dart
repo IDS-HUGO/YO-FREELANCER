@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/theme/theme_mode_controller.dart';
 import '../../../../shared/widgets/main_scaffold.dart';
 import '../../../auth/presentation/viewmodels/auth_viewmodel.dart';
+import '../../../legal/domain/privacy_notices.dart';
+import '../../../legal/presentation/screens/legal_terms_screen.dart';
+import '../../../legal/presentation/widgets/privacy_consent_sheet.dart';
 import '../../../sanctions/presentation/viewmodels/sanction_viewmodel.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -18,18 +22,28 @@ class SettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: context.bg,
-      appBar: AppBar(title: const Text('Ajustes')),
+      appBar: AppBar(title: const Text('Ajustes y Privacidad')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.xl),
           children: [
-            const _SectionLabel('Apariencia'),
+            const _SectionLabel('Apariencia y Visibilidad Solar'),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
-                child: _ThemeModeSelector(
-                  current: themeMode,
-                  onChanged: (m) => ref.read(themeModeControllerProvider.notifier).setMode(m),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Modo Claro recomendado para exteriores bajo el sol (alto contraste esmeralda).',
+                      style: context.textTheme.bodySmall?.copyWith(color: context.textSecondary),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    _ThemeModeSelector(
+                      current: themeMode,
+                      onChanged: (m) => ref.read(themeModeControllerProvider.notifier).setMode(m),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -48,15 +62,43 @@ class SettingsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.xxl),
 
-            const _SectionLabel('Legal'),
+            const _SectionLabel('Avisos de Privacidad y Legal (LFPDPPP)'),
             Card(
               clipBehavior: Clip.antiAlias,
               child: Column(children: [
-                _tile(context, Icons.privacy_tip_outlined, 'Política de privacidad',
-                    () => _showStaticInfo(context, 'Política de privacidad', _privacyText)),
+                _tile(
+                  context,
+                  Icons.privacy_tip_outlined,
+                  'Aviso de Privacidad Integral',
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const LegalTermsScreen(initialTabIndex: 0)),
+                  ),
+                ),
                 const Divider(height: 1, indent: AppSpacing.huge),
-                _tile(context, Icons.description_outlined, 'Condiciones de servicio',
-                    () => _showStaticInfo(context, 'Condiciones de servicio', _termsText)),
+                _tile(
+                  context,
+                  Icons.gavel_rounded,
+                  'Términos de Uso y Restricciones',
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const LegalTermsScreen(initialTabIndex: 1)),
+                  ),
+                ),
+                const Divider(height: 1, indent: AppSpacing.huge),
+                _tile(
+                  context,
+                  Icons.shield_outlined,
+                  'Pagos Escrow y Comisiones',
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const LegalTermsScreen(initialTabIndex: 2)),
+                  ),
+                ),
+                const Divider(height: 1, indent: AppSpacing.huge),
+                _tile(
+                  context,
+                  Icons.fact_check_outlined,
+                  'Mis consentimientos y Derechos ARCO',
+                  () => _showConsentStatusDialog(context, ref, user?.id),
+                ),
               ]),
             ),
             const SizedBox(height: AppSpacing.xxl),
@@ -64,7 +106,7 @@ class SettingsScreen extends ConsumerWidget {
             const _SectionLabel('Soporte'),
             Card(
               clipBehavior: Clip.antiAlias,
-              child: _tile(context, Icons.help_outline_rounded, 'Ayuda',
+              child: _tile(context, Icons.help_outline_rounded, 'Ayuda y Aclaraciones',
                   () => _showHelpDialog(context, ref, user?.id)),
             ),
             const SizedBox(height: AppSpacing.xxl),
@@ -85,16 +127,66 @@ class SettingsScreen extends ConsumerWidget {
   Widget _tile(BuildContext context, IconData icon, String label, VoidCallback onTap, {Color? color}) {
     return ListTile(
       onTap: onTap,
-      leading: Icon(icon, color: color ?? context.textSecondary),
+      leading: Icon(icon, color: color ?? context.accentGreen),
       title: Text(
         label,
         style: color != null
-            ? context.textTheme.bodyLarge?.copyWith(color: color, fontWeight: FontWeight.w600)
-            : context.textTheme.bodyLarge,
+            ? context.textTheme.bodyLarge?.copyWith(color: color, fontWeight: FontWeight.w700)
+            : context.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
       ),
       trailing: color == null
           ? Icon(Icons.arrow_forward_ios_rounded, size: 13, color: context.textHint)
           : null,
+    );
+  }
+
+  Future<void> _showConsentStatusDialog(BuildContext context, WidgetRef ref, String? userId) async {
+    final generalAt = await PrivacyConsentHelper.getAcceptedAt(PrivacyScope.general);
+    final serviceAt = await PrivacyConsentHelper.getAcceptedAt(PrivacyScope.serviceContract);
+    final geoAt = await PrivacyConsentHelper.getAcceptedAt(PrivacyScope.geolocation);
+    if (!context.mounted) return;
+
+    String fmt(DateTime? dt) =>
+        dt == null ? 'Se solicitará al usar el servicio' : 'Aceptado el ${DateFormat('dd/MM/yyyy HH:mm').format(dt)}';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Consentimientos y Derechos ARCO'),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Versión vigente: ${PrivacyNotices.version}',
+                  style: TextStyle(color: ctx.accentGreen, fontWeight: FontWeight.w800, fontSize: 12)),
+              const SizedBox(height: 12),
+              Text('• Aviso General: ${fmt(generalAt)}', style: ctx.textTheme.bodySmall),
+              const SizedBox(height: 6),
+              Text('• Contratación y Pagos: ${fmt(serviceAt)}', style: ctx.textTheme.bodySmall),
+              const SizedBox(height: 6),
+              Text('• Geolocalización y Radar GPS: ${fmt(geoAt)}', style: ctx.textTheme.bodySmall),
+              const SizedBox(height: 16),
+              Text(
+                'Para ejercer tus derechos de Acceso, Rectificación, Cancelación u Oposición (ARCO), '
+                'escribe a ${PrivacyNotices.contactEmail} o envía una solicitud directa aquí.',
+                style: ctx.textTheme.bodySmall?.copyWith(height: 1.45),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cerrar')),
+          if (userId != null)
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _showHelpDialog(context, ref, userId, initialReason: 'Solicitud de Derechos ARCO / Privacidad');
+              },
+              child: const Text('Solicitar ARCO'),
+            ),
+        ],
+      ),
     );
   }
 
@@ -137,16 +229,16 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  void _showHelpDialog(BuildContext context, WidgetRef ref, String? userId) {
+  void _showHelpDialog(BuildContext context, WidgetRef ref, String? userId, {String initialReason = 'Ayuda general'}) {
     final ctrl = TextEditingController();
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('¿En qué te ayudamos?'),
+        title: Text(initialReason),
         content: TextField(
           controller: ctrl,
           maxLines: 3,
-          decoration: const InputDecoration(hintText: 'Describe tu duda o problema...'),
+          decoration: const InputDecoration(hintText: 'Describe tu solicitud o duda...'),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
@@ -156,7 +248,7 @@ class SettingsScreen extends ConsumerWidget {
                 : () async {
                     Navigator.pop(ctx);
                     final ok = await ref.read(sanctionViewModelProvider.notifier)
-                        .requestSupportCall(userId, 'Ayuda general', message: ctrl.text);
+                        .requestSupportCall(userId, initialReason, message: ctrl.text);
                     if (!context.mounted) return;
                     if (ok) {
                       showAppSnackBar(context, 'Enviamos tu solicitud a soporte');
@@ -174,26 +266,6 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
-
-  void _showStaticInfo(BuildContext context, String title, String body) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => DraggableScrollableSheet(
-        initialChildSize: 0.7,
-        maxChildSize: 0.9,
-        expand: false,
-        builder: (_, controller) => Padding(
-          padding: const EdgeInsets.all(AppSpacing.xxl),
-          child: ListView(controller: controller, children: [
-            Text(title, style: ctx.textTheme.titleLarge),
-            const SizedBox(height: AppSpacing.lg),
-            Text(body, style: ctx.textTheme.bodyMedium?.copyWith(height: 1.6)),
-          ]),
-        ),
-      ),
-    );
-  }
 }
 
 class _SectionLabel extends StatelessWidget {
@@ -204,8 +276,10 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Text(text.toUpperCase(),
-          style: TextStyle(color: context.textHint, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+      child: Text(
+        text.toUpperCase(),
+        style: TextStyle(color: context.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+      ),
     );
   }
 }
@@ -228,8 +302,8 @@ class _ThemeModeSelector extends StatelessWidget {
         ),
         ButtonSegment(
           value: ThemeMode.light,
-          label: Text('Claro'),
-          icon: Icon(Icons.light_mode_rounded, size: 18),
+          label: Text('Claro (Sol)'),
+          icon: Icon(Icons.wb_sunny_rounded, size: 18),
         ),
         ButtonSegment(
           value: ThemeMode.dark,
@@ -242,19 +316,3 @@ class _ThemeModeSelector extends StatelessWidget {
     );
   }
 }
-
-const _privacyText = '''
-YO FREE-LANCER recopila los datos que compartes al registrarte (nombre, correo, teléfono, '''
-    '''ubicación) para conectar clientes con YOERs cercanos. No compartimos tu información con '''
-    '''terceros salvo lo necesario para completar un servicio contratado (por ejemplo, tu dirección '''
-    '''con el YOER asignado). Puedes solicitar la eliminación de tu cuenta y datos en cualquier '''
-    '''momento desde soporte.
-''';
-
-const _termsText = '''
-Al usar YO FREE-LANCER aceptas comportarte con respeto hacia clientes y YOERs, cumplir con '''
-    '''los servicios que aceptas o contratas, y pagar/recibir pagos a través de los métodos '''
-    '''habilitados en la app. El incumplimiento reiterado puede derivar en amonestaciones, '''
-    '''suspensión o baneo de la cuenta. Las tarifas y comisiones de la plataforma se muestran '''
-    '''de forma transparente antes de confirmar cada reserva.
-''';

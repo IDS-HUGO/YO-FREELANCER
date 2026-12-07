@@ -357,9 +357,9 @@ class _LiveAdPreviewCard extends StatelessWidget {
               const Spacer(),
               Text(
                 service.priceLabel,
-                style: const TextStyle(
-                  color: AppTheme.brandGreen,
-                  fontWeight: FontWeight.w800,
+                style: TextStyle(
+                  color: context.accentGreen,
+                  fontWeight: FontWeight.w900,
                   fontSize: 15,
                 ),
               ),
@@ -464,10 +464,10 @@ class _TierCard extends StatelessWidget {
                     ),
                     Text(
                       '\$${tier.priceMxn.toStringAsFixed(0)} MXN',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        color: AppTheme.brandGreen,
+                        color: context.accentGreen,
                       ),
                     ),
                   ],
@@ -476,15 +476,15 @@ class _TierCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppTheme.brandGreen.withValues(alpha: 0.12),
+                    color: context.accentGreenBg,
                     borderRadius: AppRadius.smR,
                   ),
                   child: Text(
                     '🎯 Alcance: ${tier.estimatedImpressions}',
                     style: TextStyle(
-                      color: isSelected ? AppTheme.brandGreenDark : context.textSecondary,
+                      color: isSelected ? context.accentGreen : context.textSecondary,
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),

@@ -49,7 +49,7 @@ class _YoerVitrinaScreenState extends ConsumerState<YoerVitrinaScreen> {
               icon: const Icon(Icons.add_rounded, size: 18),
               label: const Text('Nuevo'),
               style: FilledButton.styleFrom(
-                minimumSize: const Size(0, 36),
+                minimumSize: const Size(0, 38),
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
               ),
             ),
@@ -61,7 +61,7 @@ class _YoerVitrinaScreenState extends ConsumerState<YoerVitrinaScreen> {
         child: state.isLoading
             ? const Center(
                 key: ValueKey('loading'),
-                child: CircularProgressIndicator(color: AppTheme.brandGreen),
+                child: CircularProgressIndicator(),
               )
             : state.userServices.isEmpty
                 ? _empty(context, key: const ValueKey('empty'))
@@ -89,11 +89,11 @@ class _YoerVitrinaScreenState extends ConsumerState<YoerVitrinaScreen> {
     return Center(
       key: key,
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(Icons.store_outlined, color: context.textHint, size: 64),
+        Icon(Icons.store_outlined, color: context.accentGreen, size: 64),
         const SizedBox(height: AppSpacing.lg),
         Text('Sin servicios publicados', style: context.textTheme.titleMedium),
         const SizedBox(height: AppSpacing.sm),
-        Text('Crea tu primer servicio', style: context.textTheme.bodyMedium),
+        Text('Crea tu primer servicio en tu vitrina', style: context.textTheme.bodyMedium),
         const SizedBox(height: AppSpacing.xxl),
         FilledButton(
           onPressed: () => context.push(AppRoutes.createService),
@@ -130,36 +130,38 @@ class _ServiceCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm + 2, vertical: AppSpacing.xs),
                 decoration: BoxDecoration(
-                  color: service.isActive
-                      ? AppTheme.brandGreen.withValues(alpha: 0.15)
-                      : context.textHint.withValues(alpha: 0.15),
+                  color: service.isActive ? context.accentGreenBg : context.cardInner,
                   borderRadius: AppRadius.pillR,
                 ),
-                child: Text('${service.category.emoji} ${service.category.displayName}',
-                    style: TextStyle(
-                      color: service.isActive ? AppTheme.brandGreen : context.textHint,
-                      fontSize: 11, fontWeight: FontWeight.w700)),
+                child: Text(
+                  '${service.category.emoji} ${service.category.displayName}',
+                  style: TextStyle(
+                    color: service.isActive ? context.accentGreen : context.textSecondary,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
               if (service.isPromoted) ...[
                 const SizedBox(width: AppSpacing.xs + 2),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFF6B3D).withValues(alpha: 0.18),
+                    color: context.accentOrange.withValues(alpha: 0.16),
                     borderRadius: AppRadius.pillR,
-                    border: Border.all(color: const Color(0xFFFF6B3D), width: 0.8),
+                    border: Border.all(color: context.accentOrange, width: 0.9),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.bolt_rounded, color: Color(0xFFFF6B3D), size: 12),
-                      SizedBox(width: 2),
+                      Icon(Icons.bolt_rounded, color: context.accentOrange, size: 12),
+                      const SizedBox(width: 2),
                       Text(
                         'Patrocinado',
                         style: TextStyle(
-                          color: Color(0xFFFF6B3D),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
+                          color: context.accentOrange,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w900,
                         ),
                       ),
                     ],
@@ -173,39 +175,59 @@ class _ServiceCard extends StatelessWidget {
                   if (v == 'delete') onDelete();
                   if (v == 'promote') PromoteServiceSheet.show(context, service);
                 },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'promote',
-                      child: Row(children: [
-                        Icon(Icons.campaign_rounded, color: AppTheme.brandGreen, size: 18),
-                        SizedBox(width: 8),
-                        Text('Impulsar con Ads'),
-                      ])),
-                  PopupMenuItem(value: 'toggle',
-                      child: Text('Activar / Desactivar')),
-                  PopupMenuItem(value: 'delete',
-                      child: Text('Eliminar', style: TextStyle(color: AppTheme.alertRed))),
+                itemBuilder: (ctx) => [
+                  PopupMenuItem(
+                    value: 'promote',
+                    child: Row(children: [
+                      Icon(Icons.campaign_rounded, color: ctx.accentGreen, size: 18),
+                      const SizedBox(width: 8),
+                      const Text('Impulsar con Ads'),
+                    ]),
+                  ),
+                  const PopupMenuItem(
+                    value: 'toggle',
+                    child: Text('Activar / Desactivar'),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text('Eliminar', style: TextStyle(color: ctx.colors.error)),
+                  ),
                 ],
                 icon: Icon(Icons.more_vert_rounded, color: context.textSecondary, size: 20),
               ),
             ]),
             const SizedBox(height: AppSpacing.sm + 2),
-            Text(service.title, style: context.textTheme.titleSmall,
-                maxLines: 2, overflow: TextOverflow.ellipsis),
+            Text(
+              service.title,
+              style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
             const SizedBox(height: AppSpacing.xs + 2),
-            Text(service.description, style: context.textTheme.bodySmall,
-                maxLines: 2, overflow: TextOverflow.ellipsis),
+            Text(
+              service.description,
+              style: context.textTheme.bodySmall?.copyWith(color: context.textPrimary),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
             const SizedBox(height: AppSpacing.md + 2),
             Row(children: [
               RatingStars(rating: service.rating),
               const SizedBox(width: AppSpacing.xs + 2),
               Text('(${service.totalReviews})', style: context.textTheme.labelSmall),
               const SizedBox(width: AppSpacing.md),
-              Icon(Icons.visibility_outlined, size: 14, color: context.textHint),
+              Icon(Icons.visibility_outlined, size: 14, color: context.textSecondary),
               const SizedBox(width: 3),
               Text('${service.viewsCount} vistas', style: context.textTheme.labelSmall),
               const Spacer(),
-              Text(service.priceLabel,
-                  style: const TextStyle(color: AppTheme.brandGreen, fontSize: 16, fontWeight: FontWeight.w800)),
+              Text(
+                service.priceLabel,
+                style: TextStyle(
+                  color: context.accentGreen,
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
             ]),
             const SizedBox(height: AppSpacing.md),
             const Divider(height: 1),
@@ -217,23 +239,23 @@ class _ServiceCard extends StatelessWidget {
                 icon: Icon(
                   service.isPromoted ? Icons.insights_rounded : Icons.campaign_rounded,
                   size: 16,
-                  color: service.isPromoted ? const Color(0xFFFF6B3D) : AppTheme.brandGreen,
+                  color: service.isPromoted ? context.accentOrange : context.accentGreen,
                 ),
                 label: Text(
                   service.isPromoted ? 'Ver Rendimiento de Campaña' : 'Impulsar con Alcance (Ads)',
                   style: TextStyle(
-                    color: service.isPromoted ? const Color(0xFFFF6B3D) : AppTheme.brandGreen,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
+                    color: service.isPromoted ? context.accentOrange : context.accentGreen,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12.5,
                   ),
                 ),
                 style: OutlinedButton.styleFrom(
                   side: BorderSide(
                     color: service.isPromoted
-                        ? const Color(0xFFFF6B3D).withValues(alpha: 0.6)
-                        : AppTheme.brandGreen.withValues(alpha: 0.6),
+                        ? context.accentOrange.withValues(alpha: 0.65)
+                        : context.accentGreen.withValues(alpha: 0.65),
                   ),
-                  minimumSize: const Size(0, 36),
+                  minimumSize: const Size(0, 38),
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                 ),
               ),

@@ -61,6 +61,9 @@ class ClientTasksViewModel extends StateNotifier<ClientTasksState> {
     required double budget,
     double? estimatedHours,
     String? address,
+    double? latitude,
+    double? longitude,
+    List<String> scheduledDates = const [],
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
@@ -74,12 +77,18 @@ class ClientTasksViewModel extends StateNotifier<ClientTasksState> {
         budget: budget,
         estimatedHours: estimatedHours,
         address: address,
+        latitude: latitude,
+        longitude: longitude,
+        scheduledDates: scheduledDates,
       );
       await load(clientId);
-      state = state.copyWith(successMessage: '¡Tarea publicada!');
+      state = state.copyWith(successMessage: '¡Tarea publicada con éxito!');
       return true;
     } catch (e) {
-      state = state.copyWith(isLoading: false, error: e.toString());
+      state = state.copyWith(
+        isLoading: false,
+        error: e.toString().replaceAll('Exception: ', ''),
+      );
       return false;
     }
   }
@@ -98,13 +107,13 @@ class ClientTasksViewModel extends StateNotifier<ClientTasksState> {
 
   Future<bool> acceptApplication(TaskApplicationEntity app, String clientId) async {
     try {
-      await _ds.acceptApplication(app);
+      await _ds.acceptApplication(app, currentClientId: clientId);
       if (app.taskRequestId != null) await loadApplications(app.taskRequestId!);
       await load(clientId);
       state = state.copyWith(successMessage: 'YOER asignado a la tarea');
       return true;
     } catch (e) {
-      state = state.copyWith(error: e.toString());
+      state = state.copyWith(error: e.toString().replaceAll('Exception: ', ''));
       return false;
     }
   }

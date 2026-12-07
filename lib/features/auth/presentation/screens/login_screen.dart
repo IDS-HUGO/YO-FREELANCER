@@ -174,12 +174,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 200),
                       child: state.isLoading
-                          ? const SizedBox(
-                              key: ValueKey('loading'),
+                          ? SizedBox(
+                              key: const ValueKey('loading'),
                               width: 22, height: 22,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.5,
-                                valueColor: AlwaysStoppedAnimation(Colors.white),
+                                valueColor: AlwaysStoppedAnimation(context.colors.onPrimary),
                               ))
                           : const Text('Iniciar Sesión', key: ValueKey('label')),
                     ),

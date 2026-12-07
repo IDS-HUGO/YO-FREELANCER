@@ -7,7 +7,9 @@ import '../../../../shared/widgets/main_scaffold.dart';
 import '../../../../shared/widgets/app_alert_dialog.dart';
 import '../../../../core/utils/crypto_utils.dart';
 import '../../../auth/presentation/viewmodels/auth_viewmodel.dart';
-import '../../../auth/domain/entities/user_entity.dart';
+import '../../../social/presentation/viewmodels/social_viewmodel.dart';
+import '../../../social/presentation/widgets/social_post_card.dart';
+import '../../../social/presentation/widgets/yo_fan_header_card.dart';
 
 class YoerProfileScreen extends ConsumerWidget {
   const YoerProfileScreen({super.key});
@@ -15,194 +17,259 @@ class YoerProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
+    final myPostsAsync = user != null
+        ? ref.watch(userPostsProvider((authorId: user.id, viewerId: user.id)))
+        : const AsyncValue<List<SocialPostEntity>>.data([]);
 
     return Scaffold(
       backgroundColor: context.bg,
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            expandedHeight: 160,
-            backgroundColor: context.bg,
-            title: Text(user?.fullName ?? 'YOER', style: context.textTheme.titleMedium),
-            flexibleSpace: const FlexibleSpaceBar(
-              background: DecoratedBox(decoration: BoxDecoration(gradient: AppTheme.greenGradient)),
+      appBar: AppBar(
+        title: const Text('Mi Perfil YOER'),
+        actions: [
+          if (user != null)
+            IconButton(
+              tooltip: 'Ver mi perfil público',
+              onPressed: () => context.push(AppRoutes.publicProfilePath(user.id)),
+              icon: const Icon(Icons.visibility_outlined),
             ),
-            actions: [
-              IconButton(
-                onPressed: () => context.push(AppRoutes.editProfile),
-                icon: const Icon(Icons.edit_outlined),
-                style: IconButton.styleFrom(foregroundColor: Colors.white),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-            ],
+          IconButton(
+            tooltip: 'Editar perfil',
+            onPressed: () => context.push(AppRoutes.editProfile),
+            icon: const Icon(Icons.edit_outlined),
           ),
+          const SizedBox(width: AppSpacing.sm),
+        ],
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Cabecera Social YoFans (Referencia Imagen 1)
+              if (user != null)
+                YoFanHeaderCard(
+                  profileUser: user,
+                  onCreatePostTap: () async {
+                    final created = await CreateSocialPostSheet.show(context);
+                    if (created == true) {
+                      ref.invalidate(userPostsProvider((authorId: user.id, viewerId: user.id)));
+                    }
+                  },
+                ),
 
-          SliverToBoxAdapter(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              // Avatar superpuesto a la portada
-              Container(
-                margin: const EdgeInsets.only(top: -40, left: AppSpacing.xxl),
-                child: UserAvatar(
-                  imageUrl: user?.profileImageUrl,
-                  initials: user?.initials ?? '?',
-                  size: 80,
+              const SizedBox(height: AppSpacing.lg),
+
+              // Selector rápido Modo Dual: YOER <-> Cliente
+              Card(
+                color: context.accentGreenBg,
+                shape: RoundedRectangleBorder(
+                  borderRadius: AppRadius.xlR,
+                  side: BorderSide(color: context.accentGreen.withValues(alpha: 0.45), width: 1.2),
+                ),
+                child: InkWell(
+                  borderRadius: AppRadius.xlR,
+                  onTap: () => _showSwitchDialog(context, ref),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: context.surface,
+                            borderRadius: AppRadius.mdR,
+                          ),
+                          child: Icon(Icons.swap_horiz_rounded, color: context.accentGreen, size: 24),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Modo Dual: Cambiar a Cliente',
+                                style: context.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                              ),
+                              Text(
+                                'Publica tareas o contrata a otros YOERs (recuerda: no puedes postularte a tus propias tareas).',
+                                style: context.textTheme.bodySmall?.copyWith(color: context.textPrimary),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.arrow_forward_ios_rounded, size: 14, color: context.accentGreen),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
 
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(user?.fullName ?? 'YOER', style: context.textTheme.headlineSmall),
-                      Text('@${user?.username ?? 'usuario'}', style: context.textTheme.bodyMedium),
-                    ])),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs + 2),
-                      decoration: BoxDecoration(
-                        color: AppTheme.brandGreen.withValues(alpha: 0.15),
-                        borderRadius: AppRadius.pillR,
-                        border: Border.all(color: AppTheme.brandGreen.withValues(alpha: 0.4)),
-                      ),
-                      child: Text(user?.status.displayName ?? 'Disponible',
-                          style: const TextStyle(color: AppTheme.brandGreen, fontSize: 12, fontWeight: FontWeight.w700)),
+              const SizedBox(height: AppSpacing.xl),
+
+              // Mis Publicaciones Recientes (Red Social)
+              Row(
+                children: [
+                  Text(
+                    'MIS PUBLICACIONES RECIENTES',
+                    style: TextStyle(
+                      color: context.textSecondary,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.0,
                     ),
-                  ]),
-                  const SizedBox(height: AppSpacing.lg),
-
-                  if (user?.bio != null) ...[
-                    Text(user!.bio!, style: context.textTheme.bodyMedium?.copyWith(height: 1.5)),
-                    const SizedBox(height: AppSpacing.lg),
-                  ],
-
-                  // Métricas
-                  Row(children: [
-                    _stat(context, user?.rating.toStringAsFixed(1) ?? '0.0', 'Rating', Icons.star_rounded),
-                    _stat(context, '${user?.totalReviews ?? 0}', 'Reseñas', Icons.reviews_outlined),
-                    _stat(context, '${user?.completedJobs ?? 0}', 'Trabajos', Icons.check_circle_outline_rounded),
-                  ]),
-                  const SizedBox(height: AppSpacing.xxl),
-
-                  // Localización
-                  if (user?.city != null)
-                    _infoRow(context, Icons.location_on_outlined, '${user?.city}, ${user?.country}'),
-                  if (user?.phoneNumber != null) ...[
-                    _infoRow(context, Icons.phone_outlined, CryptoUtils.maskPhoneNumber(user!.phoneNumber!)),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                      child: Container(
-                        padding: const EdgeInsets.all(AppSpacing.md),
-                        decoration: BoxDecoration(
-                          color: context.colors.primaryContainer.withValues(alpha: 0.1),
-                          borderRadius: AppRadius.mdR,
-                          border: Border.all(color: context.colors.primary.withValues(alpha: 0.2)),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.security_rounded, color: context.colors.primary, size: 16),
-                            const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                              child: Text(
-                                'Número encriptado y oculto. Por tu seguridad, los contratos se realizan exclusivamente dentro de la aplicación.',
-                                style: context.textTheme.bodySmall?.copyWith(
-                                  color: context.colors.primary,
-                                  fontWeight: FontWeight.w500,
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () => context.go(AppRoutes.yoerSocial),
+                    child: const Text('Ir a Comunidad →'),
+                  ),
+                ],
+              ),
+              myPostsAsync.when(
+                loading: () => const Padding(
+                  padding: EdgeInsets.all(AppSpacing.lg),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+                error: (_, __) => const SizedBox.shrink(),
+                data: (posts) => posts.isEmpty
+                    ? Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          child: Row(
+                            children: [
+                              Icon(Icons.add_a_photo_outlined, color: context.accentGreen),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(
+                                child: Text(
+                                  'Comparte fotos de tus trabajos para ganar más YoFans y clientes.',
+                                  style: context.textTheme.bodySmall,
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
+                        ),
+                      )
+                    : Column(
+                        children: posts
+                            .take(2)
+                            .map((p) => Padding(
+                                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                                  child: SocialPostCard(post: p, showFollowButton: false),
+                                ))
+                            .toList(),
+                      ),
+              ),
+
+              const SizedBox(height: AppSpacing.xl),
+
+              // Contacto cifrado
+              if (user?.phoneNumber != null && user!.phoneNumber!.isNotEmpty) ...[
+                _infoRow(context, Icons.phone_outlined, CryptoUtils.maskPhoneNumber(user.phoneNumber!)),
+                Container(
+                  margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: context.accentGreenBg,
+                    borderRadius: AppRadius.mdR,
+                    border: Border.all(color: context.accentGreen.withValues(alpha: 0.3)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.security_rounded, color: context.accentGreen, size: 18),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          'Teléfono cifrado y protegido conforme a nuestro Aviso de Privacidad LFPDPPP.',
+                          style: context.textTheme.bodySmall?.copyWith(
+                            color: context.textPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                  _infoRow(context, Icons.mail_outline_rounded, user?.email ?? ''),
-
-                  const SizedBox(height: AppSpacing.xxl + AppSpacing.xs),
-                  const Divider(),
-                  const SizedBox(height: AppSpacing.xl),
-
-                  // Acciones
-                  _actionTile(context, Icons.person_outline_rounded, 'Editar perfil',
-                      () => context.push(AppRoutes.editProfile)),
-                  _actionTile(context, Icons.store_outlined, 'Mi portafolio (Vitrina)',
-                      () => context.push(AppRoutes.yoerVitrina)),
-                  _actionTile(context, Icons.emoji_events_outlined, 'Insignias',
-                      () => context.push(AppRoutes.badges)),
-                  _actionTile(context, Icons.leaderboard_outlined, 'Ranking',
-                      () => context.push(AppRoutes.ranking)),
-                  _actionTile(context, Icons.account_balance_wallet_outlined, 'YOER Cash',
-                      () => context.push(AppRoutes.yoerWallet)),
-                  _actionTile(context, Icons.volunteer_activism_outlined, 'Voluntariado',
-                      () => context.push(AppRoutes.volunteering)),
-                  _actionTile(context, Icons.star_border_rounded, 'Modo Artista / Talento',
-                      () => context.push(AppRoutes.artistMode)),
-                  _actionTile(context, Icons.notifications_outlined, 'Notificaciones',
-                      () => context.push(AppRoutes.notifications)),
-                  _actionTile(context, Icons.report_gmailerrorred_outlined, 'Amonestaciones',
-                      () => context.push(AppRoutes.sanctions)),
-                  _actionTile(context, Icons.security_outlined, 'Seguridad, privacidad y ayuda',
-                      () => context.push(AppRoutes.settings)),
-                  _actionTile(
-                    context,
-                    Icons.swap_horiz_rounded,
-                    'Cambiar a modo Cliente',
-                    () => _showSwitchDialog(context, ref, UserType.client),
+                    ],
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  _actionTile(context, Icons.logout_rounded, 'Cerrar sesión', () async {
-                    await ref.read(authViewModelProvider.notifier).logout();
-                  }, color: context.colors.error),
-                  const SizedBox(height: AppSpacing.xxxl + AppSpacing.sm),
-                ]),
+                ),
+              ],
+              if (user != null) _infoRow(context, Icons.mail_outline_rounded, user.email),
+
+              const SizedBox(height: AppSpacing.lg),
+              Card(
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    _actionTile(context, Icons.person_outline_rounded, 'Editar perfil',
+                        () => context.push(AppRoutes.editProfile)),
+                    const Divider(height: 1),
+                    _actionTile(context, Icons.store_outlined, 'Mi portafolio (Vitrina de servicios)',
+                        () => context.push(AppRoutes.yoerVitrina)),
+                    const Divider(height: 1),
+                    _actionTile(context, Icons.emoji_events_outlined, 'Insignias',
+                        () => context.push(AppRoutes.badges)),
+                    const Divider(height: 1),
+                    _actionTile(context, Icons.leaderboard_outlined, 'Ranking Top YOERs',
+                        () => context.push(AppRoutes.ranking)),
+                    const Divider(height: 1),
+                    _actionTile(context, Icons.account_balance_wallet_outlined, 'YOER Cash (Billetera)',
+                        () => context.push(AppRoutes.yoerWallet)),
+                    const Divider(height: 1),
+                    _actionTile(context, Icons.volunteer_activism_outlined, 'Voluntariado',
+                        () => context.push(AppRoutes.volunteering)),
+                    const Divider(height: 1),
+                    _actionTile(context, Icons.star_border_rounded, 'Modo Artista / Talento',
+                        () => context.push(AppRoutes.artistMode)),
+                    const Divider(height: 1),
+                    _actionTile(context, Icons.notifications_outlined, 'Notificaciones',
+                        () => context.push(AppRoutes.notifications)),
+                    const Divider(height: 1),
+                    _actionTile(context, Icons.report_gmailerrorred_outlined, 'Amonestaciones',
+                        () => context.push(AppRoutes.sanctions)),
+                    const Divider(height: 1),
+                    _actionTile(context, Icons.privacy_tip_outlined, 'Aviso de Privacidad, Ajustes y Ayuda',
+                        () => context.push(AppRoutes.settings)),
+                  ],
+                ),
               ),
-            ]),
+              const SizedBox(height: AppSpacing.lg),
+              Card(
+                clipBehavior: Clip.antiAlias,
+                child: _actionTile(context, Icons.logout_rounded, 'Cerrar sesión', () async {
+                  await ref.read(authViewModelProvider.notifier).logout();
+                  if (context.mounted) context.go(AppRoutes.welcome);
+                }, color: context.colors.error),
+              ),
+              const SizedBox(height: AppSpacing.xxxl),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
-  void _showSwitchDialog(BuildContext context, WidgetRef ref, UserType targetType) {
+  void _showSwitchDialog(BuildContext context, WidgetRef ref) {
     AppAlertDialog.show(
       context,
       type: AlertType.info,
-      title: '¿Girar cuenta a Cliente?',
-      message: 'Cambiarás al panel de cliente para buscar y contratar servicios. Podrás regresar al modo proveedor (YOER) cuando lo desees.',
-      actionLabel: 'Girar Cuenta',
+      title: '¿Cambiar a modo Cliente?',
+      message:
+          'Pasarás al modo Cliente para publicar tareas o contratar servicios. '
+          'Podrás regresar a modo YOER en cualquier momento (nota: por transparencia no podrás postularte a las tareas que tú mismo publiques).',
+      actionLabel: 'Ir a Modo Cliente',
       onAction: () async {
         final ok = await ref.read(authViewModelProvider.notifier).switchUserType();
         if (ok && context.mounted) {
-          showAppSnackBar(context, '¡Modo de cuenta cambiado a Cliente!');
+          context.go(AppRoutes.clientHome);
+          showAppSnackBar(context, '¡Cambiaste a modo Cliente!');
         } else if (context.mounted) {
           final err = ref.read(authViewModelProvider).error;
           showAppErrorDialog(
             context,
-            title: 'Error al girar cuenta',
-            message: err ?? 'No se pudo cambiar el modo de cuenta. Intenta de nuevo.',
+            title: 'Error al cambiar modo',
+            message: err ?? 'No se pudo cambiar el modo de cuenta.',
           );
         }
       },
-    );
-  }
-
-  Widget _stat(BuildContext context, String value, String label, IconData icon) {
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.only(right: AppSpacing.md - 2),
-        child: Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md + 2),
-            child: Column(children: [
-              Icon(icon, color: AppTheme.brandGreen, size: 18),
-              const SizedBox(height: AppSpacing.xs + 2),
-              Text(value, style: context.textTheme.titleMedium),
-              Text(label, style: context.textTheme.labelSmall),
-            ]),
-          ),
-        ),
-      ),
     );
   }
 
@@ -210,9 +277,11 @@ class YoerProfileScreen extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm + 2),
       child: Row(children: [
-        Icon(icon, color: context.textSecondary, size: 18),
+        Icon(icon, color: context.accentGreen, size: 18),
         const SizedBox(width: AppSpacing.sm + 2),
-        Text(text, style: context.textTheme.bodyMedium?.copyWith(fontSize: 13)),
+        Expanded(
+          child: Text(text, style: context.textTheme.bodyMedium?.copyWith(fontSize: 13.5)),
+        ),
       ]),
     );
   }
@@ -220,14 +289,21 @@ class YoerProfileScreen extends ConsumerWidget {
   Widget _actionTile(BuildContext context, IconData icon, String label, VoidCallback onTap, {Color? color}) {
     return InkWell(
       onTap: onTap,
-      borderRadius: AppRadius.lgR,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md + 2),
         child: Row(children: [
-          Icon(icon, color: color ?? context.textSecondary, size: 20),
+          Icon(icon, color: color ?? context.accentGreen, size: 20),
           const SizedBox(width: AppSpacing.md + 2),
-          Text(label, style: context.textTheme.bodyMedium?.copyWith(color: color ?? context.textPrimary, fontSize: 14)),
-          const Spacer(),
+          Expanded(
+            child: Text(
+              label,
+              style: context.textTheme.bodyMedium?.copyWith(
+                color: color ?? context.textPrimary,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
           if (color == null) Icon(Icons.arrow_forward_ios_rounded, size: 13, color: context.textHint),
         ]),
       ),

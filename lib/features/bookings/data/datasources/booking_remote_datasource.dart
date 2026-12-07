@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../app/config/supabase_config.dart';
+import '../../../../core/utils/geo_utils.dart';
 
 enum BookingStatus {
   pendiente, confirmada, enProgreso, completada, cancelada, rechazada;
@@ -193,6 +194,16 @@ class BookingRemoteDataSource {
     double? latitude,
     double? longitude,
   }) async {
+    if (yoerId == clientId) {
+      throw Exception('Restricción: No puedes reservar ni contratar tu propio servicio.');
+    }
+
+    final scheduledDt = DateTime.fromMillisecondsSinceEpoch(scheduledDate);
+    final scheduleErr = GeoUtils.validateFutureSchedule(scheduledDt);
+    if (scheduleErr != null) {
+      throw Exception(scheduleErr);
+    }
+
     final payload = {
       'service_id': serviceId,
       'yoer_id': yoerId,
