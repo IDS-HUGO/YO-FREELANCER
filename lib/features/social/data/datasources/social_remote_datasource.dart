@@ -626,10 +626,10 @@ class SocialRemoteDataSource {
         final ext = imageFilePath.split('.').last;
         final storagePath = '$authorId/post_${DateTime.now().millisecondsSinceEpoch}.$ext';
         await _client.storage
-            .from(SupabaseConfig.coverImagesBucket)
+            .from(SupabaseConfig.socialImagesBucket)
             .upload(storagePath, file, fileOptions: const FileOptions(upsert: true));
         uploadedUrl = _client.storage
-            .from(SupabaseConfig.coverImagesBucket)
+            .from(SupabaseConfig.socialImagesBucket)
             .getPublicUrl(storagePath);
       } catch (_) {
         // Si falla la subida de imagen, conserva ruta local o continúa con texto

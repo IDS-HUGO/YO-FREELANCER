@@ -47,6 +47,7 @@ class SupabaseConfig {
   static const String profileImagesBucket  = 'profile-images';
   static const String serviceImagesBucket  = 'service-images';
   static const String coverImagesBucket    = 'cover-images';
+  static const String socialImagesBucket   = 'social';
 
   static const String createCheckoutFn   = 'create-checkout-session';
   static const String sendNotificationFn = 'send-notification';
